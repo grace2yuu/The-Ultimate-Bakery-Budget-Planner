@@ -1,0 +1,3331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#b8743a">
+<title>Bakery Budget Planner</title>
+<style>
+  :root {
+    --cream: #fdf8f1;
+    --cream-2: #f7eedf;
+    --warm-brown: #8b5a2b;
+    --warm-brown-dark: #6b4220;
+    --golden: #e8a838;
+    --sage: #9ab87a;
+    --sage-dark: #6f8c54;
+    --rose: #d98a8a;
+    --text: #2c1f14;
+    --text-soft: #6b5b48;
+    --border: #e8dcc6;
+    --green: #4a8b3c;
+    --yellow: #d99a1f;
+    --red: #c7503f;
+    --orange: #e07a26;
+    --shadow: 0 2px 8px rgba(80,50,20,.08);
+    --shadow-lg: 0 8px 24px rgba(80,50,20,.15);
+    --radius: 8px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--cream);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  h1, h2, h3, h4 { font-family: Georgia, "Times New Roman", serif; color: var(--warm-brown-dark); margin: 0 0 .5rem; }
+  h1 { font-size: 1.6rem; }
+  h2 { font-size: 1.3rem; }
+  h3 { font-size: 1.1rem; }
+  a { color: var(--warm-brown); }
+
+  /* Layout */
+  #app { display: flex; min-height: 100vh; }
+  #sidebar {
+    width: 220px;
+    background: var(--warm-brown-dark);
+    color: var(--cream);
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  #sidebar .brand {
+    padding: 1.25rem 1rem;
+    font-family: Georgia, serif;
+    font-size: 1.2rem;
+    font-weight: bold;
+    border-bottom: 1px solid rgba(255,255,255,.1);
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+  }
+  #sidebar nav { flex: 1; padding: .5rem 0; }
+  #sidebar nav button {
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: none;
+    color: var(--cream);
+    padding: .75rem 1rem;
+    cursor: pointer;
+    font-size: .95rem;
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    border-left: 3px solid transparent;
+  }
+  #sidebar nav button:hover { background: rgba(255,255,255,.08); }
+  #sidebar nav button.active {
+    background: rgba(255,255,255,.12);
+    border-left-color: var(--golden);
+    color: #fff;
+  }
+  #sidebar .sidebar-footer {
+    padding: .75rem 1rem;
+    border-top: 1px solid rgba(255,255,255,.1);
+    font-size: .75rem;
+    opacity: .7;
+  }
+
+  main {
+    flex: 1;
+    padding: 1.5rem 2rem;
+    overflow-x: hidden;
+    max-width: 100%;
+  }
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .page-header h1 { margin: 0; }
+  .page-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+
+  /* Mobile nav */
+  #mobile-header {
+    display: none;
+    background: var(--warm-brown-dark);
+    color: var(--cream);
+    padding: .75rem 1rem;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  #mobile-header .brand { font-family: Georgia, serif; font-weight: bold; }
+  #mobile-nav {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--warm-brown-dark);
+    z-index: 50;
+    border-top: 1px solid rgba(255,255,255,.1);
+    overflow-x: auto;
+  }
+  #mobile-nav .scroll {
+    display: flex;
+    min-width: max-content;
+  }
+  #mobile-nav button {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--cream);
+    padding: .6rem .75rem;
+    cursor: pointer;
+    font-size: .75rem;
+    min-width: 70px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .2rem;
+  }
+  #mobile-nav button.active { color: var(--golden); background: rgba(0,0,0,.2); }
+  #mobile-nav button .icon { font-size: 1.1rem; }
+
+  /* Buttons */
+  button, .btn {
+    font-family: inherit;
+    font-size: .9rem;
+    padding: .55rem 1rem;
+    border-radius: var(--radius);
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    transition: background .15s, transform .05s;
+    min-height: 38px;
+  }
+  button:hover, .btn:hover { background: var(--cream-2); }
+  button:active, .btn:active { transform: translateY(1px); }
+  button:disabled, .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-primary {
+    background: var(--warm-brown);
+    color: #fff;
+    border-color: var(--warm-brown);
+  }
+  .btn-primary:hover { background: var(--warm-brown-dark); }
+  .btn-danger {
+    background: var(--red);
+    color: #fff;
+    border-color: var(--red);
+  }
+  .btn-danger:hover { background: #a93f30; }
+  .btn-ghost { background: transparent; }
+  .btn-sm { padding: .3rem .6rem; font-size: .8rem; min-height: auto; }
+  .btn-link { background: transparent; border: none; color: var(--warm-brown); padding: .2rem .4rem; text-decoration: underline; }
+
+  /* Cards */
+  .card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    box-shadow: var(--shadow);
+    margin-bottom: 1rem;
+  }
+  .grid { display: grid; gap: 1rem; }
+  .grid-3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .grid-2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+
+  /* KPI */
+  .kpi { text-align: left; }
+  .kpi .label { font-size: .8rem; color: var(--text-soft); text-transform: uppercase; letter-spacing: .03em; }
+  .kpi .value { font-size: 1.8rem; font-weight: bold; color: var(--warm-brown-dark); margin-top: .25rem; }
+  .kpi .sub { font-size: .8rem; color: var(--text-soft); margin-top: .25rem; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table.data {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  table.data th, table.data td {
+    text-align: left;
+    padding: .65rem .8rem;
+    border-bottom: 1px solid var(--border);
+    font-size: .9rem;
+  }
+  table.data th {
+    background: var(--cream-2);
+    font-weight: 600;
+    color: var(--warm-brown-dark);
+    white-space: nowrap;
+  }
+  table.data tr:last-child td { border-bottom: none; }
+  table.data tr:hover td { background: var(--cream); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* Badges */
+  .badge {
+    display: inline-block;
+    padding: .15rem .55rem;
+    border-radius: 999px;
+    font-size: .75rem;
+    font-weight: 600;
+    background: var(--cream-2);
+    color: var(--text);
+  }
+  .badge-green { background: #e3f1d9; color: var(--green); }
+  .badge-yellow { background: #fbeec7; color: var(--yellow); }
+  .badge-red { background: #f7d8d2; color: var(--red); }
+  .badge-orange { background: #fce0c8; color: var(--orange); }
+
+  /* Forms */
+  .form-row { display: grid; gap: 1rem; margin-bottom: 1rem; }
+  .form-row.two { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+  label.field { display: block; }
+  label.field > .lbl {
+    display: block;
+    font-size: .8rem;
+    color: var(--text-soft);
+    margin-bottom: .25rem;
+    font-weight: 600;
+  }
+  input, select, textarea {
+    width: 100%;
+    font-family: inherit;
+    font-size: .95rem;
+    padding: .55rem .7rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: #fff;
+    color: var(--text);
+    min-height: 40px;
+  }
+  textarea { min-height: 80px; resize: vertical; }
+  input:focus, select:focus, textarea:focus {
+    outline: 2px solid var(--golden);
+    outline-offset: -1px;
+    border-color: var(--golden);
+  }
+  .err { color: var(--red); font-size: .8rem; margin-top: .25rem; display: block; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(40,25,10,.45);
+    z-index: 100;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 2rem 1rem;
+    overflow-y: auto;
+  }
+  .modal {
+    background: var(--cream);
+    border-radius: var(--radius);
+    max-width: 640px;
+    width: 100%;
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+    margin: auto;
+  }
+  .modal-head {
+    background: #fff;
+    padding: 1rem 1.25rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+  }
+  .modal-head h2 { margin: 0; font-size: 1.2rem; }
+  .modal-body { padding: 1.25rem; max-height: 70vh; overflow-y: auto; }
+  .modal-foot {
+    padding: .85rem 1.25rem;
+    background: #fff;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: flex-end;
+    gap: .5rem;
+  }
+
+  /* Toast */
+  #toast-area {
+    position: fixed;
+    bottom: 1.25rem;
+    right: 1.25rem;
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+  }
+  .toast {
+    background: var(--warm-brown-dark);
+    color: #fff;
+    padding: .7rem 1rem;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+    font-size: .9rem;
+    animation: slideIn .25s ease;
+  }
+  .toast.success { background: var(--green); }
+  .toast.error { background: var(--red); }
+  @keyframes slideIn {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  /* Empty state */
+  .empty {
+    text-align: center;
+    padding: 2.5rem 1rem;
+    color: var(--text-soft);
+  }
+  .empty .icon { font-size: 2rem; margin-bottom: .5rem; }
+
+  /* Welcome */
+  #welcome {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    background: linear-gradient(135deg, var(--cream) 0%, var(--cream-2) 100%);
+  }
+  #welcome .panel {
+    max-width: 560px;
+    width: 100%;
+    background: #fff;
+    border-radius: 12px;
+    padding: 2rem;
+    box-shadow: var(--shadow-lg);
+  }
+  #welcome h1 { font-size: 2rem; text-align: center; margin-bottom: .5rem; }
+  #welcome .tag { text-align: center; color: var(--text-soft); margin-bottom: 1.5rem; }
+  .wizard-step { display: none; }
+  .wizard-step.active { display: block; }
+  .wizard-progress {
+    display: flex;
+    justify-content: center;
+    gap: .5rem;
+    margin: 1rem 0 1.5rem;
+  }
+  .wizard-progress span {
+    width: 32px;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--border);
+  }
+  .wizard-progress span.active { background: var(--warm-brown); }
+  .wizard-progress span.done { background: var(--sage); }
+
+  /* Bar chart (SVG-free, CSS based) */
+  .bar-list { display: flex; flex-direction: column; gap: .5rem; }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 1fr 100px;
+    gap: .75rem;
+    align-items: center;
+    font-size: .85rem;
+  }
+  .bar-name { display: flex; flex-direction: column; }
+  .bar-name .sub { font-size: .75rem; color: var(--text-soft); }
+  .bar-track {
+    height: 18px;
+    background: var(--cream-2);
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    background: var(--warm-brown);
+    transition: width .3s;
+  }
+  .bar-fill.green { background: var(--sage); }
+  .bar-fill.red { background: var(--red); }
+  .bar-fill.golden { background: var(--golden); }
+  .bar-value {
+    text-align: right;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Pie / channel donut as simple bar list */
+  .channel-list .channel-row {
+    display: grid;
+    grid-template-columns: 90px 1fr 80px;
+    gap: .5rem;
+    align-items: center;
+    margin-bottom: .4rem;
+    font-size: .85rem;
+  }
+  .channel-list .channel-row .swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    margin-right: .35rem;
+    vertical-align: middle;
+  }
+
+  /* Alerts list */
+  .alerts-list { display: flex; flex-direction: column; gap: .5rem; }
+  .alert-item {
+    padding: .6rem .8rem;
+    border-left: 3px solid var(--orange);
+    background: var(--cream-2);
+    border-radius: 4px;
+    font-size: .9rem;
+  }
+  .alert-item.danger { border-color: var(--red); }
+  .alert-item.warning { border-color: var(--orange); }
+  .alert-item.info { border-color: var(--sage); }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    #sidebar { display: none; }
+    #mobile-header { display: flex; }
+    #mobile-nav { display: block; }
+    main { padding: 1rem 1rem 5rem; }
+    body { font-size: 14px; }
+    .grid-3 { grid-template-columns: 1fr; }
+    h1 { font-size: 1.4rem; }
+    .modal-backdrop { padding: 0; align-items: stretch; }
+    .modal { max-width: 100%; border-radius: 0; min-height: 100vh; }
+    .modal-body { max-height: none; }
+  }
+
+  /* Print */
+  @media print {
+    #sidebar, #mobile-header, #mobile-nav, .page-actions, .no-print { display: none !important; }
+    main { padding: 0; }
+    body { background: #fff; }
+    .card { break-inside: avoid; box-shadow: none; border: 1px solid #ccc; }
+  }
+
+  /* Utility */
+  .row { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+  .between { justify-content: space-between; }
+  .muted { color: var(--text-soft); }
+  .small { font-size: .85rem; }
+  .tiny { font-size: .75rem; }
+  .mb-0 { margin-bottom: 0; }
+  .mb-1 { margin-bottom: .5rem; }
+  .mb-2 { margin-bottom: 1rem; }
+  .mt-1 { margin-top: .5rem; }
+  .mt-2 { margin-top: 1rem; }
+  .right { text-align: right; }
+  .center { text-align: center; }
+  .nowrap { white-space: nowrap; }
+  .ingredient-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr auto;
+    gap: .5rem;
+    align-items: end;
+    margin-bottom: .5rem;
+  }
+  @media (max-width: 600px) {
+    .ingredient-row { grid-template-columns: 1fr 1fr; }
+    .ingredient-row > *:last-child { grid-column: span 2; }
+  }
+  .filter-bar {
+    display: flex;
+    gap: .5rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+    align-items: center;
+  }
+  .filter-bar input, .filter-bar select { max-width: 220px; }
+</style>
+</head>
+<body>
+
+<!-- Welcome screen (shown if no bakery configured) -->
+<div id="welcome" style="display:none;">
+  <div class="panel">
+    <h1>🍰 Bakery Budget Planner</h1>
+    <p class="tag">Know your numbers. Price with confidence.</p>
+
+    <div id="welcome-splash">
+      <div class="grid grid-3" style="gap:.75rem">
+        <button class="btn btn-primary" data-welcome="new" style="padding:1rem">
+          <strong>Start New Bakery</strong>
+          <div class="small" style="opacity:.9">Set up from scratch</div>
+        </button>
+        <button class="btn" data-welcome="import" style="padding:1rem">
+          <strong>Import from File</strong>
+          <div class="small muted">Restore a backup</div>
+        </button>
+        <button class="btn" data-welcome="demo" style="padding:1rem">
+          <strong>Demo Mode</strong>
+          <div class="small muted">Pre-loaded sample data</div>
+        </button>
+      </div>
+    </div>
+
+    <div id="welcome-wizard" style="display:none;">
+      <div class="wizard-progress" id="wizard-progress">
+        <span class="active"></span><span></span><span></span><span></span>
+      </div>
+
+      <!-- Step 1: Bakery info -->
+      <div class="wizard-step active" data-step="1">
+        <h2>Tell us about your bakery</h2>
+        <div class="form-row">
+          <label class="field">
+            <span class="lbl">Bakery name</span>
+            <input type="text" id="wiz-bakery-name" placeholder="Sweet Dreams Bakery" required>
+          </label>
+        </div>
+        <div class="form-row two">
+          <label class="field">
+            <span class="lbl">Currency</span>
+            <select id="wiz-currency">
+              <option value="USD">USD ($)</option>
+              <option value="EUR">EUR (€)</option>
+              <option value="GBP">GBP (£)</option>
+              <option value="CAD">CAD ($)</option>
+              <option value="AUD">AUD ($)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="lbl">Hourly labor rate</span>
+            <input type="number" id="wiz-labor-rate" placeholder="25" min="0" step="0.5" value="25">
+          </label>
+        </div>
+      </div>
+
+      <!-- Step 2: Ingredients -->
+      <div class="wizard-step" data-step="2">
+        <h2>Add a few essential ingredients</h2>
+        <p class="muted small">Enter your typical cost per unit. You can adjust later.</p>
+        <div id="wiz-ingredients"></div>
+      </div>
+
+      <!-- Step 3: Recipe -->
+      <div class="wizard-step" data-step="3">
+        <h2>Create your first recipe</h2>
+        <p class="muted small">Combine ingredients into a recipe. The app calculates total cost.</p>
+        <div class="form-row two">
+          <label class="field">
+            <span class="lbl">Recipe name</span>
+            <input type="text" id="wiz-recipe-name" placeholder="Chocolate Chip Cookies" value="Chocolate Chip Cookies">
+          </label>
+          <label class="field">
+            <span class="lbl">Yield (units made)</span>
+            <input type="number" id="wiz-recipe-yield" min="1" step="1" value="12">
+          </label>
+        </div>
+        <div class="form-row two">
+          <label class="field">
+            <span class="lbl">Yield unit</span>
+            <input type="text" id="wiz-recipe-yield-unit" value="count">
+          </label>
+          <label class="field">
+            <span class="lbl">Labor hours</span>
+            <input type="number" id="wiz-recipe-labor" min="0" step="0.1" value="0.5">
+          </label>
+        </div>
+        <div id="wiz-recipe-ingredients"></div>
+        <div class="mt-2 small muted">Estimated total cost: <strong id="wiz-recipe-cost">—</strong></div>
+      </div>
+
+      <!-- Step 4: Product -->
+      <div class="wizard-step" data-step="4">
+        <h2>Create your first product</h2>
+        <p class="muted small">Set a retail price and see your margin instantly.</p>
+        <div class="form-row two">
+          <label class="field">
+            <span class="lbl">Product name</span>
+            <input type="text" id="wiz-product-name" placeholder="Cookies - Half Dozen" value="Cookies - Half Dozen">
+          </label>
+          <label class="field">
+            <span class="lbl">Quantity per package</span>
+            <input type="number" id="wiz-product-qty" min="1" step="1" value="6">
+          </label>
+        </div>
+        <div class="form-row two">
+          <label class="field">
+            <span class="lbl">Retail price</span>
+            <input type="number" id="wiz-product-price" min="0" step="0.01" value="4.99">
+          </label>
+          <label class="field">
+            <span class="lbl">Category</span>
+            <input type="text" id="wiz-product-category" value="Cookies">
+          </label>
+        </div>
+        <div class="card mt-2" style="background:var(--cream-2); margin-bottom:0">
+          <div class="row between">
+            <div>
+              <div class="small muted">Cost</div>
+              <div><strong id="wiz-preview-cost">$0</strong></div>
+            </div>
+            <div>
+              <div class="small muted">Profit</div>
+              <div><strong id="wiz-preview-profit">$0</strong></div>
+            </div>
+            <div>
+              <div class="small muted">Margin</div>
+              <div><strong><span id="wiz-preview-margin" class="badge">0%</span></strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row between mt-2">
+        <button class="btn" id="wiz-back" disabled>Back</button>
+        <button class="btn btn-primary" id="wiz-next">Next</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="app" style="display:none;">
+  <aside id="sidebar">
+    <div class="brand">
+      <span>🍰</span>
+      <span>Bakery Planner</span>
+    </div>
+    <nav id="nav-desktop">
+      <button data-route="dashboard"><span>📊</span> Dashboard</button>
+      <button data-route="products"><span>🧁</span> Products</button>
+      <button data-route="recipes"><span>📖</span> Recipes</button>
+      <button data-route="ingredients"><span>🌾</span> Ingredients</button>
+      <button data-route="inventory"><span>📦</span> Inventory</button>
+      <button data-route="orders"><span>🧾</span> Orders</button>
+      <button data-route="planning"><span>📅</span> Planning</button>
+      <button data-route="reports"><span>📈</span> Reports</button>
+      <button data-route="settings"><span>⚙️</span> Settings</button>
+    </nav>
+    <div class="sidebar-footer" id="bakery-name-footer"></div>
+  </aside>
+
+  <header id="mobile-header">
+    <div class="brand">🍰 Bakery Planner</div>
+    <div class="small" id="mobile-bakery-name"></div>
+  </header>
+
+  <main id="main"></main>
+
+  <nav id="mobile-nav">
+    <div class="scroll">
+      <button data-route="dashboard"><span class="icon">📊</span><span>Home</span></button>
+      <button data-route="products"><span class="icon">🧁</span><span>Products</span></button>
+      <button data-route="recipes"><span class="icon">📖</span><span>Recipes</span></button>
+      <button data-route="orders"><span class="icon">🧾</span><span>Orders</span></button>
+      <button data-route="planning"><span class="icon">📅</span><span>Plan</span></button>
+      <button data-route="reports"><span class="icon">📈</span><span>Reports</span></button>
+      <button data-route="settings"><span class="icon">⚙️</span><span>More</span></button>
+    </div>
+  </nav>
+</div>
+
+<div id="modal-host"></div>
+<div id="toast-area"></div>
+
+<script>
+'use strict';
+
+/* ============================================================
+   UTILITIES
+   ============================================================ */
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+const uid = (prefix = 'id') => `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+
+const todayISO = () => new Date().toISOString().slice(0, 10);
+
+const escapeHTML = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[c]));
+
+const CURRENCY_SYMBOLS = { USD: '$', EUR: '€', GBP: '£', CAD: '$', AUD: '$' };
+const fmtMoney = (n) => {
+  const sym = CURRENCY_SYMBOLS[State.data?.bakery?.currency] || '$';
+  const val = Number.isFinite(n) ? n : 0;
+  return sym + val.toFixed(2);
+};
+const fmtPct = (n) => (Number.isFinite(n) ? n.toFixed(1) : '0.0') + '%';
+const fmtNum = (n, d = 2) => Number.isFinite(n) ? n.toFixed(d) : '0';
+
+function debounce(fn, ms = 300) {
+  let t;
+  return function (...args) {
+    clearTimeout(t);
+    t = setTimeout(() => fn.apply(this, args), ms);
+  };
+}
+
+function toast(msg, type = '') {
+  const el = document.createElement('div');
+  el.className = 'toast' + (type ? ' ' + type : '');
+  el.textContent = msg;
+  $('#toast-area').appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateY(20px)'; }, 2500);
+  setTimeout(() => el.remove(), 2900);
+}
+
+/* ============================================================
+   UNIT CONVERSION
+   - Mass: g, kg, oz, lb
+   - Volume: ml, l, tsp, tbsp, fl_oz, cup
+   - Count: count, dozen
+   Cross-domain conversions (vol ↔ mass) require density.
+   ============================================================ */
+const UNIT_INFO = {
+  // mass to grams
+  g:    { type: 'mass', toBase: 1 },
+  kg:   { type: 'mass', toBase: 1000 },
+  oz:   { type: 'mass', toBase: 28.3495 },
+  lb:   { type: 'mass', toBase: 453.592 },
+  // volume to ml
+  ml:   { type: 'volume', toBase: 1 },
+  l:    { type: 'volume', toBase: 1000 },
+  tsp:  { type: 'volume', toBase: 4.92892 },
+  tbsp: { type: 'volume', toBase: 14.7868 },
+  fl_oz:{ type: 'volume', toBase: 29.5735 },
+  cup:  { type: 'volume', toBase: 236.588 },
+  // count
+  count: { type: 'count', toBase: 1 },
+  dozen: { type: 'count', toBase: 12 },
+};
+const UNIT_LIST = ['g','kg','oz','lb','ml','l','tsp','tbsp','fl_oz','cup','count','dozen'];
+const UNIT_LABELS = {
+  g: 'g', kg: 'kg', oz: 'oz', lb: 'lb',
+  ml: 'ml', l: 'l', tsp: 'tsp', tbsp: 'tbsp', fl_oz: 'fl oz', cup: 'cup',
+  count: 'count', dozen: 'dozen'
+};
+
+// Density table (g per ml) for ingredient-aware cross-unit conversion.
+// Lower-cased name -> density.
+const DENSITY = {
+  'all-purpose flour': 0.53,
+  'flour': 0.53,
+  'bread flour': 0.55,
+  'cake flour': 0.45,
+  'sugar': 0.85,
+  'granulated sugar': 0.85,
+  'brown sugar': 0.93,
+  'powdered sugar': 0.56,
+  'butter': 0.911,
+  'milk': 1.03,
+  'water': 1.0,
+  'oil': 0.92,
+  'vegetable oil': 0.92,
+  'olive oil': 0.918,
+  'honey': 1.42,
+  'salt': 1.2,
+  'baking powder': 0.9,
+  'baking soda': 2.2,
+  'cocoa powder': 0.59,
+  'chocolate chips': 0.7,
+};
+
+function densityFor(ingredientName) {
+  if (!ingredientName) return null;
+  const key = ingredientName.trim().toLowerCase();
+  if (DENSITY[key]) return DENSITY[key];
+  for (const k of Object.keys(DENSITY)) {
+    if (key.includes(k)) return DENSITY[k];
+  }
+  return null;
+}
+
+/**
+ * Convert quantity from one unit to another.
+ * Returns { value, exact } where exact=false when an estimate (density-based) was used.
+ * Returns null if conversion isn't possible.
+ */
+function convertUnits(qty, fromUnit, toUnit, ingredientName) {
+  if (!Number.isFinite(qty)) return null;
+  if (fromUnit === toUnit) return { value: qty, exact: true };
+  const fu = UNIT_INFO[fromUnit];
+  const tu = UNIT_INFO[toUnit];
+  if (!fu || !tu) return null;
+
+  if (fu.type === tu.type) {
+    return { value: qty * fu.toBase / tu.toBase, exact: true };
+  }
+
+  // Cross: volume <-> mass needs density. 1 ml water = 1 g.
+  if ((fu.type === 'volume' && tu.type === 'mass') ||
+      (fu.type === 'mass' && tu.type === 'volume')) {
+    const density = densityFor(ingredientName);
+    if (!density) return null;
+    // Convert to base of source type
+    const baseQty = qty * fu.toBase; // in g or ml
+    let grams;
+    if (fu.type === 'volume') grams = baseQty * density;
+    else grams = baseQty; // already grams
+    // To target
+    let targetBase; // in g (mass) or ml (volume)
+    if (tu.type === 'mass') targetBase = grams;
+    else targetBase = grams / density;
+    return { value: targetBase / tu.toBase, exact: false };
+  }
+
+  // count <-> mass/volume not supported automatically
+  return null;
+}
+
+/* ============================================================
+   DATA STORE
+   ============================================================ */
+const STORAGE_KEY = 'bakery_planner_data';
+const SCHEMA_VERSION = 1;
+
+const State = {
+  data: null,
+  route: 'dashboard',
+  filters: {},
+  modalOpen: false,
+};
+
+function emptyData() {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    bakery: null,
+    ingredients: [],
+    recipes: [],
+    products: [],
+    orders: [],
+    inventory: [],
+    productionSchedules: [],
+    events: [],
+    customers: [],
+    todos: [],
+    menus: [],
+  };
+}
+
+const DataStore = {
+  load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) { State.data = null; return null; }
+      const parsed = JSON.parse(raw);
+      State.data = this.migrate(parsed);
+      return State.data;
+    } catch (e) {
+      console.error('Failed to load data:', e);
+      toast('Could not read saved data. Starting fresh.', 'error');
+      State.data = null;
+      return null;
+    }
+  },
+  save() {
+    if (!State.data) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(State.data));
+    } catch (e) {
+      console.error('Save failed:', e);
+      toast('Failed to save: storage may be full.', 'error');
+    }
+  },
+  migrate(data) {
+    if (!data || typeof data !== 'object') return emptyData();
+    const base = emptyData();
+    const merged = { ...base, ...data };
+    // Ensure all arrays exist
+    for (const key of ['ingredients','recipes','products','orders','inventory','productionSchedules','events','customers','todos','menus']) {
+      if (!Array.isArray(merged[key])) merged[key] = [];
+    }
+    merged.schemaVersion = SCHEMA_VERSION;
+    return merged;
+  },
+  replace(data) {
+    State.data = this.migrate(data);
+    this.save();
+  },
+  clear() {
+    localStorage.removeItem(STORAGE_KEY);
+    State.data = null;
+  }
+};
+
+/* ============================================================
+   BUSINESS LOGIC
+   ============================================================ */
+const RecipeCalculator = {
+  ingredientCost(recipeIngredient) {
+    const ing = State.data.ingredients.find(i => i.id === recipeIngredient.ingredientId);
+    if (!ing) return { cost: 0, note: 'Ingredient missing' };
+    const conv = convertUnits(recipeIngredient.quantity, recipeIngredient.unit, ing.unit, ing.name);
+    if (!conv) {
+      return { cost: 0, note: `Cannot convert ${recipeIngredient.unit} → ${ing.unit}` };
+    }
+    return { cost: conv.value * ing.costPerUnit, note: conv.exact ? '' : 'estimated' };
+  },
+  totalCost(recipe) {
+    const ingredientSum = (recipe.ingredients || []).reduce((sum, ri) => {
+      return sum + this.ingredientCost(ri).cost;
+    }, 0);
+    const laborRate = State.data.bakery?.hourlyLaborRate || 0;
+    const laborCost = (recipe.laborHours || 0) * laborRate;
+    return {
+      ingredientCost: ingredientSum,
+      laborCost,
+      total: ingredientSum + laborCost,
+      perUnit: (ingredientSum + laborCost) / Math.max(recipe.yield || 1, 1),
+    };
+  },
+};
+
+const ProfitabilityEngine = {
+  productCost(product) {
+    const recipe = State.data.recipes.find(r => r.id === product.recipeId);
+    if (!recipe) return 0;
+    const c = RecipeCalculator.totalCost(recipe);
+    return c.perUnit * (product.quantity || 1);
+  },
+  productMetrics(product) {
+    const cost = this.productCost(product);
+    const price = product.retailPrice || 0;
+    const profit = price - cost;
+    const margin = price > 0 ? (profit / price) * 100 : 0;
+    return { cost, price, profit, margin };
+  },
+  marginTier(marginPercent) {
+    if (marginPercent >= 50) return 'green';
+    if (marginPercent >= 20) return 'yellow';
+    return 'red';
+  },
+  orderTotals(order) {
+    let revenue = 0;
+    let cogs = 0;
+    for (const li of order.lineItems || []) {
+      revenue += (li.pricePerUnit || 0) * (li.quantity || 0);
+      const product = State.data.products.find(p => p.id === li.productId);
+      if (product) {
+        const m = this.productMetrics(product);
+        cogs += m.cost * (li.quantity || 0);
+      }
+    }
+    return { revenue, cogs, profit: revenue - cogs, margin: revenue > 0 ? ((revenue - cogs) / revenue) * 100 : 0 };
+  },
+};
+
+const InventoryManager = {
+  forIngredient(ingredientId) {
+    return State.data.inventory.find(i => i.ingredientId === ingredientId);
+  },
+  isLow(ingredientId) {
+    const inv = this.forIngredient(ingredientId);
+    if (!inv) return false;
+    return inv.quantityOnHand <= (inv.lowStockThreshold || 0);
+  },
+  lowStockItems() {
+    return State.data.inventory.filter(i => i.quantityOnHand <= (i.lowStockThreshold || 0));
+  },
+  canProduce(recipe, batchQty) {
+    const issues = [];
+    for (const ri of recipe.ingredients || []) {
+      const ing = State.data.ingredients.find(i => i.id === ri.ingredientId);
+      if (!ing) continue;
+      const inv = this.forIngredient(ri.ingredientId);
+      if (!inv) continue;
+      const totalNeeded = (ri.quantity || 0) * batchQty;
+      const conv = convertUnits(totalNeeded, ri.unit, inv.unit, ing.name);
+      if (!conv) continue;
+      if (conv.value > inv.quantityOnHand) {
+        issues.push({
+          ingredient: ing.name,
+          needed: conv.value,
+          have: inv.quantityOnHand,
+          unit: inv.unit,
+        });
+      }
+    }
+    return issues;
+  }
+};
+
+/* ============================================================
+   EXPORT
+   ============================================================ */
+const DataExport = {
+  downloadFile(filename, content, mime = 'text/plain') {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
+  },
+  toCSV(rows) {
+    return rows.map(row => row.map(cell => {
+      const s = String(cell ?? '');
+      if (/[",\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+      return s;
+    }).join(',')).join('\n');
+  },
+  exportAllJSON() {
+    const stamp = new Date().toISOString().slice(0, 10);
+    const name = (State.data?.bakery?.name || 'BakeryBudget').replace(/\s+/g, '_');
+    this.downloadFile(`${name}_backup_${stamp}.json`, JSON.stringify(State.data, null, 2), 'application/json');
+    toast('Backup exported', 'success');
+  },
+  exportProductsCSV() {
+    const rows = [['Product','Recipe','Quantity','Retail Price','Cost','Profit','Margin %','Category','Active']];
+    for (const p of State.data.products) {
+      const recipe = State.data.recipes.find(r => r.id === p.recipeId);
+      const m = ProfitabilityEngine.productMetrics(p);
+      rows.push([
+        p.name, recipe?.name || '', p.quantity, p.retailPrice,
+        m.cost.toFixed(2), m.profit.toFixed(2), m.margin.toFixed(1),
+        p.category || '', p.isActive ? 'Yes' : 'No'
+      ]);
+    }
+    this.downloadFile('products.csv', this.toCSV(rows), 'text/csv');
+    toast('Products exported', 'success');
+  },
+  exportPnL(startDate, endDate) {
+    const orders = State.data.orders.filter(o => o.date >= startDate && o.date <= endDate);
+    let totalRevenue = 0, totalCogs = 0;
+    const byProduct = new Map();
+    const byChannel = new Map();
+    for (const o of orders) {
+      const t = ProfitabilityEngine.orderTotals(o);
+      totalRevenue += t.revenue;
+      totalCogs += t.cogs;
+      const channel = o.channel || 'Unspecified';
+      const ch = byChannel.get(channel) || { revenue: 0, cogs: 0, qty: 0 };
+      ch.revenue += t.revenue;
+      ch.cogs += t.cogs;
+      byChannel.set(channel, ch);
+      for (const li of o.lineItems || []) {
+        const product = State.data.products.find(p => p.id === li.productId);
+        if (!product) continue;
+        const m = ProfitabilityEngine.productMetrics(product);
+        const lineRev = (li.pricePerUnit || 0) * (li.quantity || 0);
+        const lineCogs = m.cost * (li.quantity || 0);
+        const entry = byProduct.get(product.id) || { name: product.name, qty: 0, revenue: 0, cogs: 0 };
+        entry.qty += li.quantity || 0;
+        entry.revenue += lineRev;
+        entry.cogs += lineCogs;
+        byProduct.set(product.id, entry);
+      }
+    }
+    const rows = [];
+    rows.push(['Bakery', State.data.bakery?.name || '']);
+    rows.push(['Period', `${startDate} to ${endDate}`]);
+    rows.push([]);
+    rows.push(['Total Revenue', totalRevenue.toFixed(2)]);
+    rows.push(['Total COGS', totalCogs.toFixed(2)]);
+    rows.push(['Gross Profit', (totalRevenue - totalCogs).toFixed(2)]);
+    rows.push(['Margin %', totalRevenue > 0 ? ((totalRevenue - totalCogs)/totalRevenue*100).toFixed(1) : '0.0']);
+    rows.push([]);
+    rows.push(['Product Performance']);
+    rows.push(['Product','Qty Sold','Revenue','COGS','Profit','Margin %']);
+    for (const e of byProduct.values()) {
+      const profit = e.revenue - e.cogs;
+      rows.push([e.name, e.qty, e.revenue.toFixed(2), e.cogs.toFixed(2), profit.toFixed(2),
+        e.revenue > 0 ? (profit/e.revenue*100).toFixed(1) : '0.0']);
+    }
+    rows.push([]);
+    rows.push(['Channel Performance']);
+    rows.push(['Channel','Revenue','COGS','Profit','Margin %']);
+    for (const [channel, c] of byChannel.entries()) {
+      const profit = c.revenue - c.cogs;
+      rows.push([channel, c.revenue.toFixed(2), c.cogs.toFixed(2), profit.toFixed(2),
+        c.revenue > 0 ? (profit/c.revenue*100).toFixed(1) : '0.0']);
+    }
+    this.downloadFile(`PnL_${startDate}_to_${endDate}.csv`, this.toCSV(rows), 'text/csv');
+    toast('P&L exported', 'success');
+  },
+  exportOrdersCSV() {
+    const rows = [['Order #','Date','Customer','Channel','Status','Revenue','COGS','Profit']];
+    for (const o of State.data.orders) {
+      const t = ProfitabilityEngine.orderTotals(o);
+      rows.push([o.id, o.date, o.customerName || '', o.channel || '', o.status || '',
+        t.revenue.toFixed(2), t.cogs.toFixed(2), t.profit.toFixed(2)]);
+    }
+    this.downloadFile('orders.csv', this.toCSV(rows), 'text/csv');
+    toast('Orders exported', 'success');
+  },
+  exportIngredientsCSV() {
+    const rows = [['Name','Category','Unit','Cost per Unit','Supplier','Last Updated']];
+    for (const i of State.data.ingredients) {
+      rows.push([i.name, i.category || '', i.unit, i.costPerUnit, i.supplier || '', i.lastUpdated || '']);
+    }
+    this.downloadFile('ingredients.csv', this.toCSV(rows), 'text/csv');
+    toast('Ingredients exported', 'success');
+  },
+};
+
+/* ============================================================
+   MODAL
+   ============================================================ */
+function openModal({ title, body, footer, onClose }) {
+  closeModal();
+  const host = $('#modal-host');
+  const backdrop = document.createElement('div');
+  backdrop.className = 'modal-backdrop';
+  backdrop.innerHTML = `
+    <div class="modal" role="dialog" aria-modal="true" aria-label="${escapeHTML(title)}">
+      <div class="modal-head">
+        <h2>${escapeHTML(title)}</h2>
+        <button class="btn btn-ghost" data-modal-close aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body"></div>
+      <div class="modal-foot"></div>
+    </div>
+  `;
+  const modalEl = backdrop.querySelector('.modal');
+  const bodyEl = backdrop.querySelector('.modal-body');
+  const footEl = backdrop.querySelector('.modal-foot');
+  if (body instanceof Node) bodyEl.appendChild(body);
+  else bodyEl.innerHTML = body || '';
+  if (footer instanceof Node) footEl.appendChild(footer);
+  else if (typeof footer === 'string') footEl.innerHTML = footer;
+  else footEl.style.display = 'none';
+
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) doClose();
+  });
+  backdrop.querySelector('[data-modal-close]').addEventListener('click', doClose);
+
+  function doClose() {
+    backdrop.remove();
+    State.modalOpen = false;
+    document.removeEventListener('keydown', escListener);
+    if (onClose) onClose();
+  }
+  function escListener(e) { if (e.key === 'Escape') doClose(); }
+  document.addEventListener('keydown', escListener);
+
+  host.appendChild(backdrop);
+  State.modalOpen = true;
+  return { close: doClose, body: bodyEl, foot: footEl, modal: modalEl };
+}
+function closeModal() {
+  $$('#modal-host .modal-backdrop').forEach(el => el.remove());
+  State.modalOpen = false;
+}
+
+function confirmModal(message, { onConfirm, danger = true, confirmLabel = 'Delete', cancelLabel = 'Cancel' }) {
+  const body = document.createElement('div');
+  body.innerHTML = `<p style="margin:0">${escapeHTML(message)}</p>`;
+  const foot = document.createElement('div');
+  foot.style.display = 'flex';
+  foot.style.gap = '.5rem';
+  const cancel = document.createElement('button');
+  cancel.className = 'btn';
+  cancel.textContent = cancelLabel;
+  const confirm = document.createElement('button');
+  confirm.className = 'btn ' + (danger ? 'btn-danger' : 'btn-primary');
+  confirm.textContent = confirmLabel;
+  foot.append(cancel, confirm);
+  const m = openModal({ title: 'Are you sure?', body, footer: foot });
+  cancel.addEventListener('click', m.close);
+  confirm.addEventListener('click', () => { m.close(); onConfirm && onConfirm(); });
+}
+
+/* ============================================================
+   ROUTER
+   ============================================================ */
+function navigateTo(route) {
+  State.route = route;
+  $$('#nav-desktop button, #mobile-nav button').forEach(b => {
+    b.classList.toggle('active', b.dataset.route === route);
+  });
+  render();
+}
+
+const ROUTES = {
+  dashboard: renderDashboard,
+  products: renderProducts,
+  recipes: renderRecipes,
+  ingredients: renderIngredients,
+  inventory: renderInventory,
+  orders: renderOrders,
+  planning: renderPlanning,
+  reports: renderReports,
+  settings: renderSettings,
+};
+
+function render() {
+  const main = $('#main');
+  const fn = ROUTES[State.route] || ROUTES.dashboard;
+  main.innerHTML = '';
+  fn(main);
+}
+
+/* ============================================================
+   DASHBOARD
+   ============================================================ */
+function renderDashboard(root) {
+  const now = new Date();
+  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
+  const endOfMonth = todayISO();
+  const monthOrders = State.data.orders.filter(o => o.date >= startOfMonth && o.date <= endOfMonth);
+
+  let revenue = 0, cogs = 0;
+  const productPerf = new Map();
+  const channelPerf = new Map();
+  for (const o of monthOrders) {
+    const t = ProfitabilityEngine.orderTotals(o);
+    revenue += t.revenue;
+    cogs += t.cogs;
+    const channel = o.channel || 'Unspecified';
+    const ch = channelPerf.get(channel) || { revenue: 0, profit: 0 };
+    ch.revenue += t.revenue;
+    ch.profit += t.profit;
+    channelPerf.set(channel, ch);
+    for (const li of o.lineItems || []) {
+      const p = State.data.products.find(x => x.id === li.productId);
+      if (!p) continue;
+      const m = ProfitabilityEngine.productMetrics(p);
+      const entry = productPerf.get(p.id) || { name: p.name, qty: 0, profit: 0, margin: m.margin };
+      entry.qty += li.quantity || 0;
+      entry.profit += (li.pricePerUnit - m.cost) * (li.quantity || 0);
+      productPerf.set(p.id, entry);
+    }
+  }
+  const profit = revenue - cogs;
+  const margin = revenue > 0 ? (profit / revenue) * 100 : 0;
+
+  const topProducts = [...productPerf.values()].sort((a,b) => b.profit - a.profit).slice(0, 3);
+
+  const productMargins = State.data.products
+    .filter(p => p.isActive !== false)
+    .map(p => ({ ...p, ...ProfitabilityEngine.productMetrics(p) }));
+  const lowMarginProducts = productMargins
+    .filter(p => p.margin < 20)
+    .sort((a,b) => a.margin - b.margin)
+    .slice(0, 3);
+
+  const lowStock = InventoryManager.lowStockItems();
+
+  // Build page
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `
+    <div class="page-header">
+      <div>
+        <h1>Dashboard</h1>
+        <div class="muted small">This month • ${escapeHTML(startOfMonth)} → ${escapeHTML(endOfMonth)}</div>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-primary" id="quick-order">+ New Order</button>
+        <button class="btn" id="quick-product">+ New Product</button>
+      </div>
+    </div>
+
+    <div class="grid grid-3">
+      <div class="card kpi">
+        <div class="label">Total Revenue</div>
+        <div class="value">${escapeHTML(fmtMoney(revenue))}</div>
+        <div class="sub">${monthOrders.length} order${monthOrders.length === 1 ? '' : 's'}</div>
+      </div>
+      <div class="card kpi">
+        <div class="label">Gross Profit</div>
+        <div class="value">${escapeHTML(fmtMoney(profit))}</div>
+        <div class="sub">COGS ${escapeHTML(fmtMoney(cogs))}</div>
+      </div>
+      <div class="card kpi">
+        <div class="label">Margin</div>
+        <div class="value">${escapeHTML(fmtPct(margin))}</div>
+        <div class="sub">${productMargins.length} active product${productMargins.length === 1 ? '' : 's'}</div>
+      </div>
+    </div>
+
+    <div class="grid grid-2 mt-2">
+      <div class="card">
+        <h3>Top Products (by profit, this month)</h3>
+        ${topProducts.length === 0
+          ? `<div class="muted small">No sales recorded yet this month.</div>`
+          : `<div class="bar-list" id="top-bars"></div>`}
+      </div>
+      <div class="card">
+        <h3>Low-Margin Alerts (&lt; 20%)</h3>
+        ${lowMarginProducts.length === 0
+          ? `<div class="muted small">All products have healthy margins.</div>`
+          : `<div class="bar-list" id="low-bars"></div>`}
+      </div>
+    </div>
+
+    <div class="grid grid-2 mt-2">
+      <div class="card">
+        <h3>Revenue by Channel</h3>
+        ${channelPerf.size === 0
+          ? `<div class="muted small">No orders this month.</div>`
+          : `<div class="channel-list" id="channel-list"></div>`}
+      </div>
+      <div class="card">
+        <h3>Alerts</h3>
+        <div class="alerts-list" id="alerts-list"></div>
+      </div>
+    </div>
+  `;
+  root.appendChild(wrap);
+
+  // Top products bars
+  if (topProducts.length) {
+    const maxProfit = Math.max(...topProducts.map(p => p.profit), 1);
+    const container = wrap.querySelector('#top-bars');
+    for (const p of topProducts) {
+      const row = document.createElement('div');
+      row.className = 'bar-row';
+      row.innerHTML = `
+        <div class="bar-name">
+          <strong>${escapeHTML(p.name)}</strong>
+          <span class="sub">${p.qty} sold</span>
+        </div>
+        <div>
+          <div class="bar-track"><div class="bar-fill green" style="width:${Math.max((p.profit/maxProfit)*100, 4)}%"></div></div>
+          <div class="bar-value">${escapeHTML(fmtMoney(p.profit))}</div>
+        </div>
+      `;
+      container.appendChild(row);
+    }
+  }
+
+  // Low margin bars
+  if (lowMarginProducts.length) {
+    const container = wrap.querySelector('#low-bars');
+    for (const p of lowMarginProducts) {
+      const row = document.createElement('div');
+      row.className = 'bar-row';
+      const w = Math.max(p.margin, 4);
+      row.innerHTML = `
+        <div class="bar-name">
+          <strong>${escapeHTML(p.name)}</strong>
+          <span class="sub">${escapeHTML(fmtMoney(p.price))} retail</span>
+        </div>
+        <div>
+          <div class="bar-track"><div class="bar-fill red" style="width:${Math.min(w, 100)}%"></div></div>
+          <div class="bar-value">${escapeHTML(fmtPct(p.margin))}</div>
+        </div>
+      `;
+      container.appendChild(row);
+    }
+  }
+
+  // Channels
+  if (channelPerf.size) {
+    const container = wrap.querySelector('#channel-list');
+    const colors = ['#b8743a','#9ab87a','#e8a838','#d98a8a','#6b4220'];
+    const sorted = [...channelPerf.entries()].sort((a,b) => b[1].revenue - a[1].revenue);
+    const maxRev = Math.max(...sorted.map(s => s[1].revenue), 1);
+    let i = 0;
+    for (const [channel, c] of sorted) {
+      const row = document.createElement('div');
+      row.className = 'channel-row';
+      const color = colors[i % colors.length];
+      row.innerHTML = `
+        <div><span class="swatch" style="background:${color}"></span>${escapeHTML(channel)}</div>
+        <div class="bar-track"><div class="bar-fill" style="background:${color}; width:${(c.revenue/maxRev)*100}%"></div></div>
+        <div class="bar-value">${escapeHTML(fmtMoney(c.revenue))}</div>
+      `;
+      container.appendChild(row);
+      i++;
+    }
+  }
+
+  // Alerts
+  const alerts = wrap.querySelector('#alerts-list');
+  const alertItems = [];
+  for (const inv of lowStock) {
+    const ing = State.data.ingredients.find(i => i.id === inv.ingredientId);
+    alertItems.push({ level: 'warning', msg: `Low stock: ${ing?.name || 'Ingredient'} (${fmtNum(inv.quantityOnHand)} ${UNIT_LABELS[inv.unit] || inv.unit})` });
+  }
+  for (const p of lowMarginProducts) {
+    alertItems.push({ level: 'danger', msg: `${p.name} margin only ${fmtPct(p.margin)}` });
+  }
+  // Upcoming production
+  const upcoming = State.data.productionSchedules.filter(s => s.date >= todayISO()).slice(0, 3);
+  for (const s of upcoming) {
+    const r = State.data.recipes.find(rec => rec.id === s.recipeId);
+    alertItems.push({ level: 'info', msg: `Production: ${s.batchQuantity}× ${r?.name || 'recipe'} on ${s.date}` });
+  }
+  if (alertItems.length === 0) {
+    alerts.innerHTML = `<div class="muted small">No alerts. Everything looks good. 🍞</div>`;
+  } else {
+    for (const a of alertItems) {
+      const el = document.createElement('div');
+      el.className = 'alert-item ' + a.level;
+      el.textContent = a.msg;
+      alerts.appendChild(el);
+    }
+  }
+
+  wrap.querySelector('#quick-order').addEventListener('click', () => openOrderForm());
+  wrap.querySelector('#quick-product').addEventListener('click', () => openProductForm());
+}
+
+/* ============================================================
+   INGREDIENTS
+   ============================================================ */
+function renderIngredients(root) {
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `
+    <div class="page-header">
+      <h1>Ingredients</h1>
+      <div class="page-actions">
+        <button class="btn" id="export-ing">Export CSV</button>
+        <button class="btn btn-primary" id="add-ing">+ Add Ingredient</button>
+      </div>
+    </div>
+    <div class="filter-bar">
+      <input type="search" id="ing-search" placeholder="Search ingredients…">
+      <select id="ing-category"><option value="">All categories</option></select>
+    </div>
+    <div id="ing-list"></div>
+  `;
+  root.appendChild(wrap);
+
+  const categories = [...new Set(State.data.ingredients.map(i => i.category).filter(Boolean))];
+  const catSel = wrap.querySelector('#ing-category');
+  for (const c of categories) {
+    const o = document.createElement('option');
+    o.value = c; o.textContent = c;
+    catSel.appendChild(o);
+  }
+
+  const drawList = () => {
+    const q = wrap.querySelector('#ing-search').value.trim().toLowerCase();
+    const cat = catSel.value;
+    const list = State.data.ingredients
+      .filter(i => !q || i.name.toLowerCase().includes(q) || (i.supplier||'').toLowerCase().includes(q))
+      .filter(i => !cat || i.category === cat)
+      .sort((a, b) => a.name.localeCompare(b.name));
+    const listEl = wrap.querySelector('#ing-list');
+    if (!list.length) {
+      listEl.innerHTML = `<div class="empty"><div class="icon">🌾</div><p>No ingredients yet. Add one to get started.</p></div>`;
+      return;
+    }
+    listEl.innerHTML = `
+      <div class="table-wrap"><table class="data">
+        <thead><tr>
+          <th>Name</th><th>Category</th><th>Unit</th><th class="num">Cost</th><th>Supplier</th><th>Updated</th><th></th>
+        </tr></thead>
+        <tbody></tbody>
+      </table></div>
+    `;
+    const tbody = listEl.querySelector('tbody');
+    for (const i of list) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong>${escapeHTML(i.name)}</strong></td>
+        <td>${escapeHTML(i.category || '—')}</td>
+        <td>${escapeHTML(UNIT_LABELS[i.unit] || i.unit)}</td>
+        <td class="num">${escapeHTML(fmtMoney(i.costPerUnit))}/${escapeHTML(UNIT_LABELS[i.unit] || i.unit)}</td>
+        <td>${escapeHTML(i.supplier || '—')}</td>
+        <td>${escapeHTML(i.lastUpdated || '—')}</td>
+        <td>
+          <button class="btn btn-sm" data-edit="${i.id}">Edit</button>
+          <button class="btn btn-sm btn-danger" data-del="${i.id}">×</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    }
+    listEl.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => openIngredientForm(b.dataset.edit)));
+    listEl.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => deleteIngredient(b.dataset.del)));
+  };
+
+  wrap.querySelector('#ing-search').addEventListener('input', debounce(drawList, 250));
+  catSel.addEventListener('change', drawList);
+  wrap.querySelector('#add-ing').addEventListener('click', () => openIngredientForm());
+  wrap.querySelector('#export-ing').addEventListener('click', () => DataExport.exportIngredientsCSV());
+
+  drawList();
+}
+
+function openIngredientForm(id) {
+  const existing = id ? State.data.ingredients.find(i => i.id === id) : null;
+  const form = document.createElement('form');
+  form.innerHTML = `
+    <div class="form-row">
+      <label class="field">
+        <span class="lbl">Name *</span>
+        <input type="text" name="name" required value="${escapeHTML(existing?.name || '')}">
+      </label>
+    </div>
+    <div class="form-row two">
+      <label class="field">
+        <span class="lbl">Category</span>
+        <input type="text" name="category" value="${escapeHTML(existing?.category || '')}" placeholder="Dry Goods, Dairy, etc.">
+      </label>
+      <label class="field">
+        <span class="lbl">Unit *</span>
+        <select name="unit" required>
+          ${UNIT_LIST.map(u => `<option value="${u}" ${existing?.unit === u ? 'selected' : ''}>${UNIT_LABELS[u]}</option>`).join('')}
+        </select>
+      </label>
+    </div>
+    <div class="form-row two">
+      <label class="field">
+        <span class="lbl">Cost per unit *</span>
+        <input type="number" name="costPerUnit" required min="0" step="0.01" value="${existing?.costPerUnit ?? ''}">
+      </label>
+      <label class="field">
+        <span class="lbl">Supplier</span>
+        <input type="text" name="supplier" value="${escapeHTML(existing?.supplier || '')}">
+      </label>
+    </div>
+  `;
+  const foot = document.createElement('div');
+  foot.style.cssText = 'display:flex; gap:.5rem;';
+  foot.innerHTML = `<button type="button" class="btn" data-cancel>Cancel</button><button type="submit" class="btn btn-primary" form="ing-form">Save</button>`;
+  form.id = 'ing-form';
+
+  const m = openModal({ title: existing ? 'Edit Ingredient' : 'Add Ingredient', body: form, footer: foot });
+  foot.querySelector('[data-cancel]').addEventListener('click', m.close);
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const data = {
+      name: (fd.get('name') || '').toString().trim(),
+      category: (fd.get('category') || '').toString().trim(),
+      unit: fd.get('unit'),
+      costPerUnit: parseFloat(fd.get('costPerUnit')) || 0,
+      supplier: (fd.get('supplier') || '').toString().trim(),
+      lastUpdated: todayISO(),
+    };
+    if (!data.name) { toast('Name is required', 'error'); return; }
+    if (existing) {
+      Object.assign(existing, data);
+    } else {
+      State.data.ingredients.push({ id: uid('ing'), ...data });
+    }
+    DataStore.save();
+    m.close();
+    render();
+    toast(existing ? 'Ingredient updated' : 'Ingredient added', 'success');
+  });
+}
+
+function deleteIngredient(id) {
+  const usedInRecipes = State.data.recipes.filter(r => (r.ingredients || []).some(ri => ri.ingredientId === id));
+  const msg = usedInRecipes.length
+    ? `This ingredient is used in ${usedInRecipes.length} recipe(s). Deleting will break their cost calculations.`
+    : 'Delete this ingredient?';
+  confirmModal(msg, {
+    onConfirm: () => {
+      State.data.ingredients = State.data.ingredients.filter(i => i.id !== id);
+      State.data.inventory = State.data.inventory.filter(i => i.ingredientId !== id);
+      DataStore.save();
+      render();
+      toast('Ingredient deleted', 'success');
+    }
+  });
+}
+
+/* ============================================================
+   RECIPES
+   ============================================================ */
+function renderRecipes(root) {
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `
+    <div class="page-header">
+      <h1>Recipes</h1>
+      <div class="page-actions">
+        <button class="btn btn-primary" id="add-recipe">+ New Recipe</button>
+      </div>
+    </div>
+    <div class="filter-bar">
+      <input type="search" id="recipe-search" placeholder="Search recipes…">
+    </div>
+    <div id="recipe-list"></div>
+  `;
+  root.appendChild(wrap);
+
+  const drawList = () => {
+    const q = wrap.querySelector('#recipe-search').value.trim().toLowerCase();
+    const list = State.data.recipes
+      .filter(r => !q || r.name.toLowerCase().includes(q))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    const listEl = wrap.querySelector('#recipe-list');
+    if (!list.length) {
+      listEl.innerHTML = `<div class="empty"><div class="icon">📖</div><p>No recipes yet. Create one to start tracking costs.</p></div>`;
+      return;
+    }
+    listEl.innerHTML = '';
+    for (const r of list) {
+      const c = RecipeCalculator.totalCost(r);
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="row between" style="align-items:flex-start">
+          <div>
+            <h3 class="mb-0">${escapeHTML(r.name)}</h3>
+            <div class="small muted">${escapeHTML(r.category || 'Uncategorized')} • Yield: ${escapeHTML(String(r.yield))} ${escapeHTML(r.yieldUnit || '')} • Labor: ${escapeHTML(String(r.laborHours))}h</div>
+          </div>
+          <div class="row">
+            <span class="badge">${escapeHTML(fmtMoney(c.perUnit))}/unit</span>
+            <button class="btn btn-sm" data-edit="${r.id}">Edit</button>
+            <button class="btn btn-sm btn-danger" data-del="${r.id}">×</button>
+          </div>
+        </div>
+        <div class="mt-1 small">
+          <strong>Ingredient cost:</strong> ${escapeHTML(fmtMoney(c.ingredientCost))} •
+          <strong>Labor cost:</strong> ${escapeHTML(fmtMoney(c.laborCost))} •
+          <strong>Total:</strong> ${escapeHTML(fmtMoney(c.total))}
+        </div>
+        <div class="table-wrap mt-1">
+          <table class="data">
+            <thead><tr><th>Ingredient</th><th class="num">Qty</th><th>Unit</th><th class="num">Cost</th></tr></thead>
+            <tbody>
+              ${(r.ingredients || []).map(ri => {
+                const ing = State.data.ingredients.find(i => i.id === ri.ingredientId);
+                const c = RecipeCalculator.ingredientCost(ri);
+                return `<tr>
+                  <td>${escapeHTML(ing?.name || '— missing —')}</td>
+                  <td class="num">${escapeHTML(fmtNum(ri.quantity))}</td>
+                  <td>${escapeHTML(UNIT_LABELS[ri.unit] || ri.unit)}</td>
+                  <td class="num">${escapeHTML(fmtMoney(c.cost))}${c.note ? ` <span class="tiny muted">(${escapeHTML(c.note)})</span>` : ''}</td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+      listEl.appendChild(card);
+    }
+    listEl.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => openRecipeForm(b.dataset.edit)));
+    listEl.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => deleteRecipe(b.dataset.del)));
+  };
+
+  wrap.querySelector('#recipe-search').addEventListener('input', debounce(drawList, 250));
+  wrap.querySelector('#add-recipe').addEventListener('click', () => openRecipeForm());
+  drawList();
+}
+
+function openRecipeForm(id) {
+  const existing = id ? State.data.recipes.find(r => r.id === id) : null;
+  const ingredientList = State.data.ingredients;
+  if (!ingredientList.length) {
+    toast('Add some ingredients first.', 'error');
+    return;
+  }
+  const form = document.createElement('form');
+  form.id = 'recipe-form';
+  form.innerHTML = `
+    <div class="form-row two">
+      <label class="field"><span class="lbl">Name *</span>
+        <input type="text" name="name" required value="${escapeHTML(existing?.name || '')}">
+      </label>
+      <label class="field"><span class="lbl">Category</span>
+        <input type="text" name="category" value="${escapeHTML(existing?.category || '')}" placeholder="Cookies, Bread, Cakes…">
+      </label>
+    </div>
+    <div class="form-row two">
+      <label class="field"><span class="lbl">Yield (units made) *</span>
+        <input type="number" name="yield" required min="1" step="1" value="${existing?.yield ?? 12}">
+      </label>
+      <label class="field"><span class="lbl">Yield unit</span>
+        <input type="text" name="yieldUnit" value="${escapeHTML(existing?.yieldUnit || 'count')}">
+      </label>
+    </div>
+    <div class="form-row two">
+      <label class="field"><span class="lbl">Labor hours</span>
+        <input type="number" name="laborHours" min="0" step="0.1" value="${existing?.laborHours ?? 0}">
+      </label>
+      <label class="field"><span class="lbl">Notes</span>
+        <input type="text" name="notes" value="${escapeHTML(existing?.notes || '')}">
+      </label>
+    </div>
+    <h3>Ingredients</h3>
+    <div id="recipe-ingredients"></div>
+    <button type="button" class="btn btn-sm mt-1" id="add-ing-row">+ Add ingredient</button>
+    <div class="card mt-2" style="background:var(--cream-2); margin-bottom:0">
+      <div class="row between">
+        <div><div class="small muted">Total cost</div><strong id="recipe-total-cost">—</strong></div>
+        <div><div class="small muted">Per unit</div><strong id="recipe-per-unit">—</strong></div>
+      </div>
+    </div>
+  `;
+  const foot = document.createElement('div');
+  foot.style.cssText = 'display:flex; gap:.5rem;';
+  foot.innerHTML = `<button type="button" class="btn" data-cancel>Cancel</button><button type="submit" class="btn btn-primary" form="recipe-form">Save</button>`;
+  const m = openModal({ title: existing ? 'Edit Recipe' : 'New Recipe', body: form, footer: foot });
+  foot.querySelector('[data-cancel]').addEventListener('click', m.close);
+
+  const ingsHost = form.querySelector('#recipe-ingredients');
+  function addIngredientRow(ri) {
+    const row = document.createElement('div');
+    row.className = 'ingredient-row';
+    row.innerHTML = `
+      <select name="ingId" required>
+        <option value="">— Choose ingredient —</option>
+        ${ingredientList.map(i => `<option value="${i.id}" ${ri?.ingredientId === i.id ? 'selected' : ''}>${escapeHTML(i.name)} (${escapeHTML(UNIT_LABELS[i.unit])})</option>`).join('')}
+      </select>
+      <input type="number" name="qty" min="0" step="0.01" placeholder="Qty" value="${ri?.quantity ?? ''}" required>
+      <select name="unit" required>
+        ${UNIT_LIST.map(u => `<option value="${u}" ${ri?.unit === u ? 'selected' : ''}>${UNIT_LABELS[u]}</option>`).join('')}
+      </select>
+      <button type="button" class="btn btn-sm btn-danger" data-remove-row>×</button>
+    `;
+    row.querySelector('[data-remove-row]').addEventListener('click', () => { row.remove(); recalcPreview(); });
+    row.querySelectorAll('input, select').forEach(el => el.addEventListener('input', recalcPreview));
+    ingsHost.appendChild(row);
+  }
+  function readIngredients() {
+    const rows = ingsHost.querySelectorAll('.ingredient-row');
+    const out = [];
+    for (const r of rows) {
+      const ingId = r.querySelector('[name=ingId]').value;
+      const qty = parseFloat(r.querySelector('[name=qty]').value);
+      const unit = r.querySelector('[name=unit]').value;
+      if (!ingId || !Number.isFinite(qty)) continue;
+      out.push({ ingredientId: ingId, quantity: qty, unit });
+    }
+    return out;
+  }
+  function recalcPreview() {
+    const ings = readIngredients();
+    const yieldVal = parseFloat(form.querySelector('[name=yield]').value) || 1;
+    const labor = parseFloat(form.querySelector('[name=laborHours]').value) || 0;
+    const tempRecipe = { ingredients: ings, yield: yieldVal, laborHours: labor };
+    const c = RecipeCalculator.totalCost(tempRecipe);
+    form.querySelector('#recipe-total-cost').textContent = fmtMoney(c.total);
+    form.querySelector('#recipe-per-unit').textContent = fmtMoney(c.perUnit);
+  }
+
+  if (existing && existing.ingredients) existing.ingredients.forEach(addIngredientRow);
+  else addIngredientRow();
+
+  form.querySelector('#add-ing-row').addEventListener('click', () => { addIngredientRow(); recalcPreview(); });
+  form.querySelectorAll('[name=yield], [name=laborHours]').forEach(el => el.addEventListener('input', recalcPreview));
+  recalcPreview();
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const ings = readIngredients();
+    if (!ings.length) { toast('Add at least one ingredient', 'error'); return; }
+    const recipe = {
+      name: (fd.get('name') || '').toString().trim(),
+      category: (fd.get('category') || '').toString().trim(),
+      yield: parseFloat(fd.get('yield')) || 1,
+      yieldUnit: (fd.get('yieldUnit') || '').toString().trim() || 'count',
+      laborHours: parseFloat(fd.get('laborHours')) || 0,
+      notes: (fd.get('notes') || '').toString().trim(),
+      ingredients: ings,
+    };
+    if (!recipe.name) { toast('Name is required', 'error'); return; }
+    if (existing) Object.assign(existing, recipe);
+    else State.data.recipes.push({ id: uid('rec'), createdDate: todayISO(), ...recipe });
+    DataStore.save();
+    m.close();
+    render();
+    toast('Recipe saved', 'success');
+  });
+}
+
+function deleteRecipe(id) {
+  const used = State.data.products.filter(p => p.recipeId === id);
+  const msg = used.length
+    ? `This recipe is used by ${used.length} product(s). They will lose their cost calculation.`
+    : 'Delete this recipe?';
+  confirmModal(msg, {
+    onConfirm: () => {
+      State.data.recipes = State.data.recipes.filter(r => r.id !== id);
+      DataStore.save();
+      render();
+      toast('Recipe deleted', 'success');
+    }
+  });
+}
+
+/* ============================================================
+   PRODUCTS
+   ============================================================ */
+function renderProducts(root) {
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `
+    <div class="page-header">
+      <h1>Products</h1>
+      <div class="page-actions">
+        <button class="btn" id="export-products">Export CSV</button>
+        <button class="btn" id="pricing-calc">Pricing Calculator</button>
+        <button class="btn btn-primary" id="add-product">+ New Product</button>
+      </div>
+    </div>
+    <div class="filter-bar">
+      <input type="search" id="prod-search" placeholder="Search products…">
+      <select id="prod-sort">
+        <option value="name">Sort: Name</option>
+        <option value="margin">Sort: Margin (high→low)</option>
+        <option value="profit">Sort: Profit/unit (high→low)</option>
+      </select>
+      <label class="row" style="gap:.25rem"><input type="checkbox" id="prod-active-only" checked> Active only</label>
+    </div>
+    <div id="products-list"></div>
+  `;
+  root.appendChild(wrap);
+
+  const draw = () => {
+    const q = wrap.querySelector('#prod-search').value.trim().toLowerCase();
+    const sort = wrap.querySelector('#prod-sort').value;
+    const activeOnly = wrap.querySelector('#prod-active-only').checked;
+    let list = State.data.products
+      .filter(p => !activeOnly || p.isActive !== false)
+      .filter(p => !q || p.name.toLowerCase().includes(q) || (p.category||'').toLowerCase().includes(q))
+      .map(p => ({ ...p, _m: ProfitabilityEngine.productMetrics(p) }));
+    if (sort === 'margin') list.sort((a,b) => b._m.margin - a._m.margin);
+    else if (sort === 'profit') list.sort((a,b) => b._m.profit - a._m.profit);
+    else list.sort((a,b) => a.name.localeCompare(b.name));
+
+    const listEl = wrap.querySelector('#products-list');
+    if (!list.length) {
+      listEl.innerHTML = `<div class="empty"><div class="icon">🧁</div><p>No products yet.</p></div>`;
+      return;
+    }
+    listEl.innerHTML = `
+      <div class="table-wrap"><table class="data">
+        <thead><tr>
+          <th>Product</th><th>Recipe</th><th>Qty</th><th class="num">Price</th>
+          <th class="num">Cost</th><th class="num">Profit</th><th>Margin</th><th></th>
+        </tr></thead>
+        <tbody></tbody>
+      </table></div>
+    `;
+    const tbody = listEl.querySelector('tbody');
+    for (const p of list) {
+      const tier = ProfitabilityEngine.marginTier(p._m.margin);
+      const recipe = State.data.recipes.find(r => r.id === p.recipeId);
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>
+          <strong>${escapeHTML(p.name)}</strong>
+          ${p.isActive === false ? ' <span class="badge">inactive</span>' : ''}
+          <div class="tiny muted">${escapeHTML(p.category || '')}</div>
+        </td>
+        <td>${escapeHTML(recipe?.name || '—')}</td>
+        <td>${escapeHTML(String(p.quantity))}</td>
+        <td class="num">${escapeHTML(fmtMoney(p._m.price))}</td>
+        <td class="num">${escapeHTML(fmtMoney(p._m.cost))}</td>
+        <td class="num">${escapeHTML(fmtMoney(p._m.profit))}</td>
+        <td><span class="badge badge-${tier}">${escapeHTML(fmtPct(p._m.margin))}</span></td>
+        <td>
+          <button class="btn btn-sm" data-edit="${p.id}">Edit</button>
+          <button class="btn btn-sm" data-dup="${p.id}">Dup</button>
+          <button class="btn btn-sm btn-danger" data-del="${p.id}">×</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    }
+    listEl.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => openProductForm(b.dataset.edit)));
+    listEl.querySelectorAll('[data-dup]').forEach(b => b.addEventListener('click', () => duplicateProduct(b.dataset.dup)));
+    listEl.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => deleteProduct(b.dataset.del)));
+  };
+
+  wrap.querySelector('#prod-search').addEventListener('input', debounce(draw, 250));
+  wrap.querySelector('#prod-sort').addEventListener('change', draw);
+  wrap.querySelector('#prod-active-only').addEventListener('change', draw);
+  wrap.querySelector('#add-product').addEventListener('click', () => openProductForm());
+  wrap.querySelector('#export-products').addEventListener('click', () => DataExport.exportProductsCSV());
+  wrap.querySelector('#pricing-calc').addEventListener('click', () => openPricingCalculator());
+  draw();
+}
+
+function openProductForm(id) {
+  const existing = id ? State.data.products.find(p => p.id === id) : null;
+  const recipes = State.data.recipes;
+  if (!recipes.length) {
+    toast('Create a recipe first.', 'error');
+    return;
+  }
+  const form = document.createElement('form');
+  form.id = 'prod-form';
+  form.innerHTML = `
+    <div class="form-row two">
+      <label class="field"><span class="lbl">Product name *</span>
+        <input type="text" name="name" required value="${escapeHTML(existing?.name || '')}">
+      </label>
+      <label class="field"><span class="lbl">Category</span>
+        <input type="text" name="category" value="${escapeHTML(existing?.category || '')}">
+      </label>
+    </div>
+    <div class="form-row two">
+      <label class="field"><span class="lbl">Recipe *</span>
+        <select name="recipeId" required>
+          <option value="">— Choose —</option>
+          ${recipes.map(r => `<option value="${r.id}" ${existing?.recipeId === r.id ? 'selected' : ''}>${escapeHTML(r.name)}</option>`).join('')}
+        </select>
+      </label>
+      <label class="field"><span class="lbl">Quantity (units from recipe)*</span>
+        <input type="number" name="quantity" required min="0.01" step="0.01" value="${existing?.quantity ?? 1}">
+      </label>
+    </div>
+    <div class="form-row two">
+      <label class="field"><span class="lbl">Retail price *</span>
+        <input type="number" name="retailPrice" required min="0" step="0.01" value="${existing?.retailPrice ?? ''}">
+      </label>
+      <label class="field"><span class="lbl">Active</span>
+        <select name="isActive">
+          <option value="true" ${existing?.isActive !== false ? 'selected' : ''}>Yes</option>
+          <option value="false" ${existing?.isActive === false ? 'selected' : ''}>No</option>
+        </select>
+      </label>
+    </div>
+    <div class="card mt-2" style="background:var(--cream-2); margin-bottom:0">
+      <div class="row between">
+        <div><div class="small muted">Cost</div><strong id="pf-cost">—</strong></div>
+        <div><div class="small muted">Profit</div><strong id="pf-profit">—</strong></div>
+        <div><div class="small muted">Margin</div><strong><span id="pf-margin" class="badge">—</span></strong></div>
+      </div>
+    </div>
+  `;
+  const foot = document.createElement('div');
+  foot.style.cssText = 'display:flex; gap:.5rem;';
+  foot.innerHTML = `<button type="button" class="btn" data-cancel>Cancel</button><button type="submit" class="btn btn-primary" form="prod-form">Save</button>`;
+  const m = openModal({ title: existing ? 'Edit Product' : 'New Product', body: form, footer: foot });
+  foot.querySelector('[data-cancel]').addEventListener('click', m.close);
+
+  function preview() {
+    const recipeId = form.querySelector('[name=recipeId]').value;
+    const recipe = recipes.find(r => r.id === recipeId);
+    const qty = parseFloat(form.querySelector('[name=quantity]').value) || 0;
+    const price = parseFloat(form.querySelector('[name=retailPrice]').value) || 0;
+    const cost = recipe ? RecipeCalculator.totalCost(recipe).perUnit * qty : 0;
+    const profit = price - cost;
+    const margin = price > 0 ? (profit / price) * 100 : 0;
+    form.querySelector('#pf-cost').textContent = fmtMoney(cost);
+    form.querySelector('#pf-profit').textContent = fmtMoney(profit);
+    const span = form.querySelector('#pf-margin');
+    span.textContent = fmtPct(margin);
+    span.className = 'badge badge-' + ProfitabilityEngine.marginTier(margin);
+  }
+  form.querySelectorAll('input, select').forEach(el => el.addEventListener('input', preview));
+  preview();
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const data = {
+      name: (fd.get('name') || '').toString().trim(),
+      category: (fd.get('category') || '').toString().trim(),
+      recipeId: fd.get('recipeId'),
+      quantity: parseFloat(fd.get('quantity')) || 1,
+      retailPrice: parseFloat(fd.get('retailPrice')) || 0,
+      isActive: fd.get('isActive') === 'true',
+    };
+    if (!data.name) { toast('Name is required', 'error'); return; }
+    if (!data.recipeId) { toast('Recipe is required', 'error'); return; }
+    if (existing) Object.assign(existing, data);
+    else State.data.products.push({ id: uid('prod'), createdDate: todayISO(), ...data });
+    DataStore.save();
+    m.close();
+    render();
+    toast('Product saved', 'success');
+  });
+}
+
+function duplicateProduct(id) {
+  const p = State.data.products.find(x => x.id === id);
+  if (!p) return;
+  const copy = { ...p, id: uid('prod'), name: p.name + ' (copy)', createdDate: todayISO() };
+  State.data.products.push(copy);
+  DataStore.save();
+  render();
+  toast('Product duplicated', 'success');
+}
+function deleteProduct(id) {
+  const used = State.data.orders.filter(o => (o.lineItems || []).some(li => li.productId === id));
+  const msg = used.length
+    ? `This product appears in ${used.length} order(s). Past orders keep their stored price, but COGS calculations may lose context.`
+    : 'Delete this product?';
+  confirmModal(msg, {
+    onConfirm: () => {
+      State.data.products = State.data.products.filter(p => p.id !== id);
+      DataStore.save();
+      render();
+      toast('Product deleted', 'success');
+    }
+  });
+}
+
+function openPricingCalculator() {
+  const body = document.createElement('div');
+  body.innerHTML = `
+    <div class="form-row two">
+      <label class="field"><span class="lbl">Product</span>
+        <select id="pc-product">
+          <option value="">— Choose —</option>
+          ${State.data.products.map(p => `<option value="${p.id}">${escapeHTML(p.name)}</option>`).join('')}
+        </select>
+      </label>
+      <label class="field"><span class="lbl">Mode</span>
+        <select id="pc-mode">
+          <option value="margin">Target margin %</option>
+          <option value="profit">Target profit per unit</option>
+        </select>
+      </label>
+    </div>
+    <div class="form-row two">
+      <label class="field"><span class="lbl">Target value</span>
+        <input type="number" id="pc-value" min="0" step="0.01" value="50">
+      </label>
+      <label class="field"><span class="lbl">Current cost</span>
+        <input type="text" id="pc-cost" readonly>
+      </label>
+    </div>
+    <div class="card" style="background:var(--cream-2); margin-bottom:0">
+      <div class="row between">
+        <div><div class="small muted">Suggested price</div><strong id="pc-price" style="font-size:1.3rem">—</strong></div>
+        <div><div class="small muted">Profit</div><strong id="pc-profit">—</strong></div>
+        <div><div class="small muted">Margin</div><strong><span id="pc-margin" class="badge">—</span></strong></div>
+      </div>
+    </div>
+  `;
+  const m = openModal({ title: 'Pricing Calculator', body });
+  function calc() {
+    const pId = body.querySelector('#pc-product').value;
+    const product = State.data.products.find(p => p.id === pId);
+    if (!product) return;
+    const cost = ProfitabilityEngine.productCost(product);
+    body.querySelector('#pc-cost').value = fmtMoney(cost);
+    const mode = body.querySelector('#pc-mode').value;
+    const v = parseFloat(body.querySelector('#pc-value').value) || 0;
+    let price = 0;
+    if (mode === 'margin') price = v >= 100 ? 0 : cost / (1 - v/100);
+    else price = cost + v;
+    const profit = price - cost;
+    const margin = price > 0 ? (profit/price)*100 : 0;
+    body.querySelector('#pc-price').textContent = fmtMoney(price);
+    body.querySelector('#pc-profit').textContent = fmtMoney(profit);
+    const ms = body.querySelector('#pc-margin');
+    ms.textContent = fmtPct(margin);
+    ms.className = 'badge badge-' + ProfitabilityEngine.marginTier(margin);
+  }
+  body.querySelectorAll('select, input').forEach(el => el.addEventListener('input', calc));
+}
+
+/* ============================================================
+   ORDERS
+   ============================================================ */
+function renderOrders(root) {
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `
+    <div class="page-header">
+      <h1>Orders</h1>
+      <div class="page-actions">
+        <button class="btn" id="export-orders">Export CSV</button>
+        <button class="btn btn-primary" id="add-order">+ New Order</button>
+      </div>
+    </div>
+    <div class="filter-bar">
+      <input type="search" id="ord-search" placeholder="Search customer or product…">
+      <select id="ord-channel"><option value="">All channels</option></select>
+      <select id="ord-status">
+        <option value="">All statuses</option>
+        <option value="pending">Pending</option>
+        <option value="completed">Completed</option>
+        <option value="cancelled">Cancelled</option>
+      </select>
+    </div>
+    <div id="orders-list"></div>
+  `;
+  root.appendChild(wrap);
+
+  const channels = [...new Set(State.data.orders.map(o => o.channel).filter(Boolean))];
+  const chSel = wrap.querySelector('#ord-channel');
+  for (const c of channels) {
+    const o = document.createElement('option'); o.value = c; o.textContent = c;
+    chSel.appendChild(o);
+  }
+
+  const draw = () => {
+    const q = wrap.querySelector('#ord-search').value.trim().toLowerCase();
+    const ch = chSel.value;
+    const st = wrap.querySelector('#ord-status').value;
+    const list = State.data.orders
+      .filter(o => !ch || o.channel === ch)
+      .filter(o => !st || o.status === st)
+      .filter(o => {
+        if (!q) return true;
+        if ((o.customerName||'').toLowerCase().includes(q)) return true;
+        return (o.lineItems||[]).some(li => {
+          const p = State.data.products.find(x => x.id === li.productId);
+          return p && p.name.toLowerCase().includes(q);
+        });
+      })
+      .sort((a,b) => (b.date || '').localeCompare(a.date || ''));
+
+    const listEl = wrap.querySelector('#orders-list');
+    if (!list.length) {
+      listEl.innerHTML = `<div class="empty"><div class="icon">🧾</div><p>No orders yet.</p></div>`;
+      return;
+    }
+    listEl.innerHTML = `
+      <div class="table-wrap"><table class="data">
+        <thead><tr>
+          <th>Date</th><th>Customer</th><th>Channel</th><th>Items</th>
+          <th class="num">Revenue</th><th class="num">Profit</th><th>Status</th><th></th>
+        </tr></thead>
+        <tbody></tbody>
+      </table></div>
+    `;
+    const tbody = listEl.querySelector('tbody');
+    for (const o of list) {
+      const t = ProfitabilityEngine.orderTotals(o);
+      const itemsText = (o.lineItems || []).map(li => {
+        const p = State.data.products.find(x => x.id === li.productId);
+        return `${li.quantity}× ${p?.name || 'item'}`;
+      }).join(', ');
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${escapeHTML(o.date)}</td>
+        <td>${escapeHTML(o.customerName || '—')}</td>
+        <td>${escapeHTML(o.channel || '—')}</td>
+        <td class="small">${escapeHTML(itemsText)}</td>
+        <td class="num">${escapeHTML(fmtMoney(t.revenue))}</td>
+        <td class="num">${escapeHTML(fmtMoney(t.profit))}</td>
+        <td><span class="badge ${o.status === 'completed' ? 'badge-green' : o.status === 'cancelled' ? 'badge-red' : 'badge-yellow'}">${escapeHTML(o.status || 'pending')}</span></td>
+        <td>
+          <button class="btn btn-sm" data-edit="${o.id}">Edit</button>
+          <button class="btn btn-sm btn-danger" data-del="${o.id}">×</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    }
+    listEl.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => openOrderForm(b.dataset.edit)));
+    listEl.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => deleteOrder(b.dataset.del)));
+  };
+
+  wrap.querySelector('#ord-search').addEventListener('input', debounce(draw, 250));
+  chSel.addEventListener('change', draw);
+  wrap.querySelector('#ord-status').addEventListener('change', draw);
+  wrap.querySelector('#add-order').addEventListener('click', () => openOrderForm());
+  wrap.querySelector('#export-orders').addEventListener('click', () => DataExport.exportOrdersCSV());
+  draw();
+}
+
+function openOrderForm(id) {
+  const existing = id ? State.data.orders.find(o => o.id === id) : null;
+  const products = State.data.products.filter(p => p.isActive !== false);
+  if (!products.length && !existing) {
+    toast('Create a product first.', 'error');
+    return;
+  }
+  const form = document.createElement('form');
+  form.id = 'order-form';
+  form.innerHTML = `
+    <div class="form-row two">
+      <label class="field"><span class="lbl">Order date *</span>
+        <input type="date" name="date" required value="${escapeHTML(existing?.date || todayISO())}">
+      </label>
+      <label class="field"><span class="lbl">Channel</span>
+        <input type="text" name="channel" list="channel-list" value="${escapeHTML(existing?.channel || '')}" placeholder="Farmers Market, Custom…">
+        <datalist id="channel-list">
+          <option>Farmers Market</option>
+          <option>Custom Order</option>
+          <option>Pre-Sale</option>
+          <option>Wholesale</option>
+          <option>Online</option>
+        </datalist>
+      </label>
+    </div>
+    <div class="form-row two">
+      <label class="field"><span class="lbl">Customer name</span>
+        <input type="text" name="customerName" value="${escapeHTML(existing?.customerName || '')}">
+      </label>
+      <label class="field"><span class="lbl">Customer email</span>
+        <input type="email" name="customerEmail" value="${escapeHTML(existing?.customerEmail || '')}">
+      </label>
+    </div>
+    <div class="form-row two">
+      <label class="field"><span class="lbl">Status</span>
+        <select name="status">
+          <option value="pending" ${existing?.status === 'pending' ? 'selected' : ''}>Pending</option>
+          <option value="completed" ${(!existing || existing?.status === 'completed') ? 'selected' : ''}>Completed</option>
+          <option value="cancelled" ${existing?.status === 'cancelled' ? 'selected' : ''}>Cancelled</option>
+        </select>
+      </label>
+      <label class="field"><span class="lbl">Notes</span>
+        <input type="text" name="notes" value="${escapeHTML(existing?.notes || '')}">
+      </label>
+    </div>
+    <h3>Line Items</h3>
+    <div id="order-lines"></div>
+    <button type="button" class="btn btn-sm mt-1" id="add-line">+ Add line</button>
+    <div class="card mt-2" style="background:var(--cream-2); margin-bottom:0">
+      <div class="row between">
+        <div><div class="small muted">Revenue</div><strong id="ord-rev">—</strong></div>
+        <div><div class="small muted">COGS</div><strong id="ord-cogs">—</strong></div>
+        <div><div class="small muted">Profit</div><strong id="ord-profit">—</strong></div>
+        <div><div class="small muted">Margin</div><strong><span id="ord-mar" class="badge">—</span></strong></div>
+      </div>
+    </div>
+  `;
+  const foot = document.createElement('div');
+  foot.style.cssText = 'display:flex; gap:.5rem;';
+  foot.innerHTML = `<button type="button" class="btn" data-cancel>Cancel</button><button type="submit" class="btn btn-primary" form="order-form">Save</button>`;
+  const m = openModal({ title: existing ? 'Edit Order' : 'New Order', body: form, footer: foot });
+  foot.querySelector('[data-cancel]').addEventListener('click', m.close);
+
+  const linesHost = form.querySelector('#order-lines');
+  function addLine(li) {
+    const row = document.createElement('div');
+    row.className = 'ingredient-row';
+    row.innerHTML = `
+      <select name="productId" required>
+        <option value="">— Product —</option>
+        ${products.map(p => `<option value="${p.id}" ${li?.productId === p.id ? 'selected' : ''}>${escapeHTML(p.name)} (${fmtMoney(p.retailPrice)})</option>`).join('')}
+      </select>
+      <input type="number" name="quantity" min="1" step="1" placeholder="Qty" value="${li?.quantity ?? 1}" required>
+      <input type="number" name="pricePerUnit" min="0" step="0.01" placeholder="Price" value="${li?.pricePerUnit ?? ''}">
+      <button type="button" class="btn btn-sm btn-danger" data-remove>×</button>
+    `;
+    const sel = row.querySelector('[name=productId]');
+    const priceInput = row.querySelector('[name=pricePerUnit]');
+    sel.addEventListener('change', () => {
+      const p = products.find(x => x.id === sel.value);
+      if (p && !priceInput.value) priceInput.value = p.retailPrice;
+      recalc();
+    });
+    row.querySelectorAll('input').forEach(el => el.addEventListener('input', recalc));
+    row.querySelector('[data-remove]').addEventListener('click', () => { row.remove(); recalc(); });
+    linesHost.appendChild(row);
+  }
+  function readLines() {
+    const out = [];
+    for (const r of linesHost.querySelectorAll('.ingredient-row')) {
+      const productId = r.querySelector('[name=productId]').value;
+      const quantity = parseFloat(r.querySelector('[name=quantity]').value);
+      const pricePerUnit = parseFloat(r.querySelector('[name=pricePerUnit]').value);
+      if (!productId || !Number.isFinite(quantity) || !Number.isFinite(pricePerUnit)) continue;
+      out.push({ productId, quantity, pricePerUnit });
+    }
+    return out;
+  }
+  function recalc() {
+    const lines = readLines();
+    const t = ProfitabilityEngine.orderTotals({ lineItems: lines });
+    form.querySelector('#ord-rev').textContent = fmtMoney(t.revenue);
+    form.querySelector('#ord-cogs').textContent = fmtMoney(t.cogs);
+    form.querySelector('#ord-profit').textContent = fmtMoney(t.profit);
+    const s = form.querySelector('#ord-mar');
+    s.textContent = fmtPct(t.margin);
+    s.className = 'badge badge-' + ProfitabilityEngine.marginTier(t.margin);
+  }
+  if (existing && existing.lineItems) existing.lineItems.forEach(addLine);
+  else addLine();
+  form.querySelector('#add-line').addEventListener('click', () => { addLine(); recalc(); });
+  recalc();
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const lineItems = readLines();
+    if (!lineItems.length) { toast('Add at least one line item', 'error'); return; }
+    const totalRevenue = lineItems.reduce((s, l) => s + l.pricePerUnit * l.quantity, 0);
+    const order = {
+      date: fd.get('date'),
+      channel: (fd.get('channel') || '').toString().trim(),
+      customerName: (fd.get('customerName') || '').toString().trim(),
+      customerEmail: (fd.get('customerEmail') || '').toString().trim(),
+      status: fd.get('status'),
+      notes: (fd.get('notes') || '').toString().trim(),
+      lineItems,
+      totalRevenue,
+    };
+    if (existing) Object.assign(existing, order);
+    else State.data.orders.push({ id: uid('ord'), ...order });
+    // Update customer record if name provided
+    if (order.customerName) {
+      let cust = State.data.customers.find(c => c.name.toLowerCase() === order.customerName.toLowerCase());
+      if (!cust) {
+        cust = { id: uid('cust'), name: order.customerName, email: order.customerEmail || '', orderHistory: [], totalSpent: 0 };
+        State.data.customers.push(cust);
+      } else if (order.customerEmail && !cust.email) {
+        cust.email = order.customerEmail;
+      }
+    }
+    DataStore.save();
+    m.close();
+    render();
+    toast('Order saved', 'success');
+  });
+}
+
+function deleteOrder(id) {
+  confirmModal('Delete this order? This affects revenue and profit reports.', {
+    onConfirm: () => {
+      State.data.orders = State.data.orders.filter(o => o.id !== id);
+      DataStore.save();
+      render();
+      toast('Order deleted', 'success');
+    }
+  });
+}
+
+/* ============================================================
+   INVENTORY
+   ============================================================ */
+function renderInventory(root) {
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `
+    <div class="page-header">
+      <h1>Inventory</h1>
+      <div class="page-actions">
+        <button class="btn btn-primary" id="add-inv">+ Track Ingredient</button>
+      </div>
+    </div>
+    <div id="inv-list"></div>
+  `;
+  root.appendChild(wrap);
+
+  const draw = () => {
+    const listEl = wrap.querySelector('#inv-list');
+    if (!State.data.inventory.length) {
+      listEl.innerHTML = `<div class="empty"><div class="icon">📦</div><p>No inventory tracked yet. Add an ingredient to start.</p></div>`;
+      return;
+    }
+    listEl.innerHTML = `
+      <div class="table-wrap"><table class="data">
+        <thead><tr>
+          <th>Ingredient</th><th class="num">On Hand</th><th>Unit</th>
+          <th class="num">Low Threshold</th><th>Last Restocked</th><th>Status</th><th></th>
+        </tr></thead>
+        <tbody></tbody>
+      </table></div>
+    `;
+    const tbody = listEl.querySelector('tbody');
+    for (const inv of State.data.inventory) {
+      const ing = State.data.ingredients.find(i => i.id === inv.ingredientId);
+      const isLow = inv.quantityOnHand <= (inv.lowStockThreshold || 0);
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong>${escapeHTML(ing?.name || '— missing —')}</strong></td>
+        <td class="num">${escapeHTML(fmtNum(inv.quantityOnHand))}</td>
+        <td>${escapeHTML(UNIT_LABELS[inv.unit] || inv.unit)}</td>
+        <td class="num">${escapeHTML(fmtNum(inv.lowStockThreshold || 0))}</td>
+        <td>${escapeHTML(inv.lastRestocked || '—')}</td>
+        <td>${isLow ? '<span class="badge badge-red">LOW</span>' : '<span class="badge badge-green">OK</span>'}</td>
+        <td>
+          <button class="btn btn-sm" data-edit="${inv.id}">Edit</button>
+          <button class="btn btn-sm btn-danger" data-del="${inv.id}">×</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    }
+    listEl.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => openInventoryForm(b.dataset.edit)));
+    listEl.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => deleteInventory(b.dataset.del)));
+  };
+
+  wrap.querySelector('#add-inv').addEventListener('click', () => openInventoryForm());
+  draw();
+}
+
+function openInventoryForm(id) {
+  const existing = id ? State.data.inventory.find(i => i.id === id) : null;
+  const tracked = new Set(State.data.inventory.map(i => i.ingredientId));
+  const available = State.data.ingredients.filter(i => existing?.ingredientId === i.id || !tracked.has(i.id));
+  if (!available.length) { toast('All ingredients are already tracked.', 'error'); return; }
+  const form = document.createElement('form');
+  form.id = 'inv-form';
+  form.innerHTML = `
+    <div class="form-row">
+      <label class="field"><span class="lbl">Ingredient *</span>
+        <select name="ingredientId" required ${existing ? 'disabled' : ''}>
+          ${available.map(i => `<option value="${i.id}" ${existing?.ingredientId === i.id ? 'selected' : ''}>${escapeHTML(i.name)} (${escapeHTML(UNIT_LABELS[i.unit])})</option>`).join('')}
+        </select>
+      </label>
+    </div>
+    <div class="form-row two">
+      <label class="field"><span class="lbl">Quantity on hand *</span>
+        <input type="number" name="quantityOnHand" required min="0" step="0.01" value="${existing?.quantityOnHand ?? 0}">
+      </label>
+      <label class="field"><span class="lbl">Low-stock threshold</span>
+        <input type="number" name="lowStockThreshold" min="0" step="0.01" value="${existing?.lowStockThreshold ?? 0}">
+      </label>
+    </div>
+    <div class="form-row">
+      <label class="field"><span class="lbl">Last restocked</span>
+        <input type="date" name="lastRestocked" value="${existing?.lastRestocked || todayISO()}">
+      </label>
+    </div>
+  `;
+  const foot = document.createElement('div');
+  foot.style.cssText = 'display:flex; gap:.5rem;';
+  foot.innerHTML = `<button type="button" class="btn" data-cancel>Cancel</button><button type="submit" class="btn btn-primary" form="inv-form">Save</button>`;
+  const m = openModal({ title: existing ? 'Edit Stock' : 'Track Ingredient', body: form, footer: foot });
+  foot.querySelector('[data-cancel]').addEventListener('click', m.close);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const ingredientId = existing ? existing.ingredientId : fd.get('ingredientId');
+    const ing = State.data.ingredients.find(i => i.id === ingredientId);
+    const data = {
+      ingredientId,
+      unit: ing?.unit || 'count',
+      quantityOnHand: parseFloat(fd.get('quantityOnHand')) || 0,
+      lowStockThreshold: parseFloat(fd.get('lowStockThreshold')) || 0,
+      lastRestocked: fd.get('lastRestocked'),
+    };
+    if (existing) Object.assign(existing, data);
+    else State.data.inventory.push({ id: uid('inv'), ...data });
+    DataStore.save();
+    m.close();
+    render();
+    toast('Inventory updated', 'success');
+  });
+}
+function deleteInventory(id) {
+  confirmModal('Stop tracking this ingredient?', {
+    onConfirm: () => {
+      State.data.inventory = State.data.inventory.filter(i => i.id !== id);
+      DataStore.save();
+      render();
+      toast('Stock entry removed', 'success');
+    }
+  });
+}
+
+/* ============================================================
+   PLANNING (production schedule + to-do)
+   ============================================================ */
+function renderPlanning(root) {
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `
+    <div class="page-header">
+      <h1>Planning</h1>
+      <div class="page-actions">
+        <button class="btn btn-primary" id="add-batch">+ Schedule Batch</button>
+        <button class="btn" id="add-todo">+ Task</button>
+      </div>
+    </div>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3>Production Schedule</h3>
+        <div id="prod-sched"></div>
+      </div>
+      <div class="card">
+        <h3>To-Do</h3>
+        <div id="todo-list"></div>
+      </div>
+    </div>
+  `;
+  root.appendChild(wrap);
+
+  function drawSched() {
+    const el = wrap.querySelector('#prod-sched');
+    const list = State.data.productionSchedules
+      .slice()
+      .sort((a,b) => (a.date || '').localeCompare(b.date || ''));
+    if (!list.length) {
+      el.innerHTML = `<div class="muted small">No batches scheduled.</div>`;
+      return;
+    }
+    el.innerHTML = '';
+    for (const s of list) {
+      const recipe = State.data.recipes.find(r => r.id === s.recipeId);
+      const issues = recipe ? InventoryManager.canProduce(recipe, s.batchQuantity) : [];
+      const item = document.createElement('div');
+      item.className = 'alert-item ' + (issues.length ? 'danger' : 'info');
+      item.style.marginBottom = '.5rem';
+      item.innerHTML = `
+        <div class="row between">
+          <div>
+            <strong>${escapeHTML(s.date)}</strong> — ${escapeHTML(String(s.batchQuantity))}× ${escapeHTML(recipe?.name || 'Recipe')}
+            ${issues.length ? '<br><span class="small">⚠ ' + issues.map(i => `${escapeHTML(i.ingredient)}: need ${fmtNum(i.needed)} ${UNIT_LABELS[i.unit]}, have ${fmtNum(i.have)}`).join(' • ') + '</span>' : ''}
+            ${s.note ? `<br><span class="small muted">${escapeHTML(s.note)}</span>` : ''}
+          </div>
+          <button class="btn btn-sm btn-danger" data-del="${s.id}">×</button>
+        </div>
+      `;
+      el.appendChild(item);
+    }
+    el.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => {
+      State.data.productionSchedules = State.data.productionSchedules.filter(s => s.id !== b.dataset.del);
+      DataStore.save();
+      drawSched();
+    }));
+  }
+
+  function drawTodo() {
+    const el = wrap.querySelector('#todo-list');
+    if (!State.data.todos.length) {
+      el.innerHTML = `<div class="muted small">No tasks. Add one to stay organized.</div>`;
+      return;
+    }
+    el.innerHTML = '';
+    const list = State.data.todos.slice().sort((a,b) => {
+      if (a.done !== b.done) return a.done ? 1 : -1;
+      return (a.dueDate || '').localeCompare(b.dueDate || '');
+    });
+    for (const t of list) {
+      const overdue = !t.done && t.dueDate && t.dueDate < todayISO();
+      const row = document.createElement('div');
+      row.className = 'row between';
+      row.style.cssText = 'padding:.5rem; border-bottom:1px solid var(--border)';
+      row.innerHTML = `
+        <label class="row" style="flex:1; gap:.5rem">
+          <input type="checkbox" data-toggle="${t.id}" ${t.done ? 'checked' : ''}>
+          <div>
+            <div style="${t.done ? 'text-decoration:line-through; opacity:.6' : ''}">${escapeHTML(t.text)}</div>
+            <div class="tiny muted">${escapeHTML(t.category || '')} ${t.dueDate ? '• Due ' + escapeHTML(t.dueDate) : ''} ${overdue ? '<span style="color:var(--red)">• overdue</span>' : ''}</div>
+          </div>
+        </label>
+        <button class="btn btn-sm btn-danger" data-del="${t.id}">×</button>
+      `;
+      el.appendChild(row);
+    }
+    el.querySelectorAll('[data-toggle]').forEach(cb => cb.addEventListener('change', () => {
+      const t = State.data.todos.find(x => x.id === cb.dataset.toggle);
+      if (t) t.done = cb.checked;
+      DataStore.save();
+      drawTodo();
+    }));
+    el.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => {
+      State.data.todos = State.data.todos.filter(t => t.id !== b.dataset.del);
+      DataStore.save();
+      drawTodo();
+    }));
+  }
+
+  wrap.querySelector('#add-batch').addEventListener('click', () => openBatchForm(drawSched));
+  wrap.querySelector('#add-todo').addEventListener('click', () => openTodoForm(drawTodo));
+  drawSched();
+  drawTodo();
+}
+
+function openBatchForm(onSave) {
+  if (!State.data.recipes.length) { toast('Create a recipe first.', 'error'); return; }
+  const form = document.createElement('form');
+  form.id = 'batch-form';
+  form.innerHTML = `
+    <div class="form-row two">
+      <label class="field"><span class="lbl">Recipe *</span>
+        <select name="recipeId" required>
+          ${State.data.recipes.map(r => `<option value="${r.id}">${escapeHTML(r.name)}</option>`).join('')}
+        </select>
+      </label>
+      <label class="field"><span class="lbl">Batches *</span>
+        <input type="number" name="batchQuantity" required min="1" step="1" value="1">
+      </label>
+    </div>
+    <div class="form-row two">
+      <label class="field"><span class="lbl">Date *</span>
+        <input type="date" name="date" required value="${todayISO()}">
+      </label>
+      <label class="field"><span class="lbl">Note</span>
+        <input type="text" name="note" placeholder="For Saturday market…">
+      </label>
+    </div>
+    <div class="card mt-1" style="background:var(--cream-2); margin-bottom:0">
+      <div id="batch-preview" class="small">Choose a recipe & quantity to see needs.</div>
+    </div>
+  `;
+  const foot = document.createElement('div');
+  foot.style.cssText = 'display:flex; gap:.5rem;';
+  foot.innerHTML = `<button type="button" class="btn" data-cancel>Cancel</button><button type="submit" class="btn btn-primary" form="batch-form">Schedule</button>`;
+  const m = openModal({ title: 'Schedule Production', body: form, footer: foot });
+  foot.querySelector('[data-cancel]').addEventListener('click', m.close);
+  function preview() {
+    const recipeId = form.querySelector('[name=recipeId]').value;
+    const q = parseFloat(form.querySelector('[name=batchQuantity]').value) || 0;
+    const recipe = State.data.recipes.find(r => r.id === recipeId);
+    if (!recipe) return;
+    const cost = RecipeCalculator.totalCost(recipe);
+    const labor = (recipe.laborHours || 0) * q;
+    const totalCost = cost.total * q;
+    const issues = InventoryManager.canProduce(recipe, q);
+    let html = `<strong>Need:</strong> ${fmtMoney(totalCost)} cost, ${fmtNum(labor, 1)}h labor.`;
+    html += '<ul style="margin:.5rem 0 0; padding-left:1.25rem">';
+    for (const ri of recipe.ingredients || []) {
+      const ing = State.data.ingredients.find(i => i.id === ri.ingredientId);
+      html += `<li>${escapeHTML(fmtNum(ri.quantity * q))} ${escapeHTML(UNIT_LABELS[ri.unit] || ri.unit)} ${escapeHTML(ing?.name || '')}</li>`;
+    }
+    html += '</ul>';
+    if (issues.length) {
+      html += `<div style="color:var(--red); margin-top:.5rem"><strong>⚠ Insufficient inventory:</strong><ul style="margin:.25rem 0 0; padding-left:1.25rem">`;
+      for (const i of issues) html += `<li>${escapeHTML(i.ingredient)}: need ${fmtNum(i.needed)}, have ${fmtNum(i.have)} ${escapeHTML(UNIT_LABELS[i.unit])}</li>`;
+      html += '</ul></div>';
+    }
+    form.querySelector('#batch-preview').innerHTML = html;
+  }
+  form.querySelectorAll('select, input').forEach(el => el.addEventListener('input', preview));
+  preview();
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    State.data.productionSchedules.push({
+      id: uid('sched'),
+      recipeId: fd.get('recipeId'),
+      batchQuantity: parseFloat(fd.get('batchQuantity')) || 1,
+      date: fd.get('date'),
+      note: (fd.get('note') || '').toString().trim(),
+    });
+    DataStore.save();
+    m.close();
+    onSave && onSave();
+    toast('Batch scheduled', 'success');
+  });
+}
+
+function openTodoForm(onSave) {
+  const form = document.createElement('form');
+  form.id = 'todo-form';
+  form.innerHTML = `
+    <div class="form-row">
+      <label class="field"><span class="lbl">Task *</span>
+        <input type="text" name="text" required placeholder="Prep packaging for Sat market">
+      </label>
+    </div>
+    <div class="form-row two">
+      <label class="field"><span class="lbl">Category</span>
+        <select name="category">
+          <option>Baking</option><option>Packing</option><option>Marketing</option><option>Admin</option><option>Other</option>
+        </select>
+      </label>
+      <label class="field"><span class="lbl">Due date</span>
+        <input type="date" name="dueDate">
+      </label>
+    </div>
+  `;
+  const foot = document.createElement('div');
+  foot.style.cssText = 'display:flex; gap:.5rem;';
+  foot.innerHTML = `<button type="button" class="btn" data-cancel>Cancel</button><button type="submit" class="btn btn-primary" form="todo-form">Add</button>`;
+  const m = openModal({ title: 'Add Task', body: form, footer: foot });
+  foot.querySelector('[data-cancel]').addEventListener('click', m.close);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    State.data.todos.push({
+      id: uid('todo'),
+      text: (fd.get('text') || '').toString().trim(),
+      category: fd.get('category'),
+      dueDate: fd.get('dueDate') || '',
+      done: false,
+    });
+    DataStore.save();
+    m.close();
+    onSave && onSave();
+    toast('Task added', 'success');
+  });
+}
+
+/* ============================================================
+   REPORTS
+   ============================================================ */
+function renderReports(root) {
+  const today = todayISO();
+  const monthStart = today.slice(0, 7) + '-01';
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `
+    <div class="page-header">
+      <h1>Reports</h1>
+    </div>
+    <div class="card">
+      <h3>Profit & Loss</h3>
+      <div class="form-row two">
+        <label class="field"><span class="lbl">From</span>
+          <input type="date" id="pnl-from" value="${monthStart}">
+        </label>
+        <label class="field"><span class="lbl">To</span>
+          <input type="date" id="pnl-to" value="${today}">
+        </label>
+      </div>
+      <div class="row" style="gap:.5rem">
+        <button class="btn btn-primary" id="run-pnl">Run Report</button>
+        <button class="btn" id="export-pnl">Export CSV</button>
+        <button class="btn" id="print-pnl">Print / PDF</button>
+      </div>
+      <div id="pnl-output" class="mt-2"></div>
+    </div>
+  `;
+  root.appendChild(wrap);
+
+  function run() {
+    const from = wrap.querySelector('#pnl-from').value;
+    const to = wrap.querySelector('#pnl-to').value;
+    if (!from || !to) return;
+    const orders = State.data.orders.filter(o => o.date >= from && o.date <= to);
+    let revenue = 0, cogs = 0;
+    const byProduct = new Map();
+    const byChannel = new Map();
+    for (const o of orders) {
+      const t = ProfitabilityEngine.orderTotals(o);
+      revenue += t.revenue; cogs += t.cogs;
+      const ch = byChannel.get(o.channel || 'Unspecified') || { revenue: 0, cogs: 0 };
+      ch.revenue += t.revenue; ch.cogs += t.cogs;
+      byChannel.set(o.channel || 'Unspecified', ch);
+      for (const li of o.lineItems || []) {
+        const p = State.data.products.find(x => x.id === li.productId);
+        if (!p) continue;
+        const m = ProfitabilityEngine.productMetrics(p);
+        const e = byProduct.get(p.id) || { name: p.name, qty: 0, revenue: 0, cogs: 0 };
+        e.qty += li.quantity || 0;
+        e.revenue += (li.pricePerUnit || 0) * (li.quantity || 0);
+        e.cogs += m.cost * (li.quantity || 0);
+        byProduct.set(p.id, e);
+      }
+    }
+    const profit = revenue - cogs;
+    const margin = revenue > 0 ? (profit/revenue)*100 : 0;
+    const productRows = [...byProduct.values()].sort((a,b) => (b.revenue - b.cogs) - (a.revenue - a.cogs));
+    const channelRows = [...byChannel.entries()].sort((a,b) => b[1].revenue - a[1].revenue);
+
+    const out = wrap.querySelector('#pnl-output');
+    out.innerHTML = `
+      <h3>Period ${escapeHTML(from)} → ${escapeHTML(to)}</h3>
+      <div class="grid grid-3">
+        <div class="card kpi"><div class="label">Revenue</div><div class="value">${fmtMoney(revenue)}</div></div>
+        <div class="card kpi"><div class="label">COGS</div><div class="value">${fmtMoney(cogs)}</div></div>
+        <div class="card kpi"><div class="label">Gross Profit (${fmtPct(margin)})</div><div class="value">${fmtMoney(profit)}</div></div>
+      </div>
+      <h3 class="mt-2">By Product</h3>
+      ${productRows.length === 0 ? '<div class="muted small">No sales in range.</div>' : `
+        <div class="table-wrap"><table class="data">
+          <thead><tr><th>Product</th><th class="num">Qty</th><th class="num">Revenue</th><th class="num">COGS</th><th class="num">Profit</th><th>Margin</th></tr></thead>
+          <tbody>
+            ${productRows.map(e => {
+              const pf = e.revenue - e.cogs;
+              const ma = e.revenue > 0 ? (pf/e.revenue)*100 : 0;
+              return `<tr>
+                <td>${escapeHTML(e.name)}</td>
+                <td class="num">${e.qty}</td>
+                <td class="num">${fmtMoney(e.revenue)}</td>
+                <td class="num">${fmtMoney(e.cogs)}</td>
+                <td class="num">${fmtMoney(pf)}</td>
+                <td><span class="badge badge-${ProfitabilityEngine.marginTier(ma)}">${fmtPct(ma)}</span></td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table></div>
+      `}
+      <h3 class="mt-2">By Channel</h3>
+      ${channelRows.length === 0 ? '<div class="muted small">No sales in range.</div>' : `
+        <div class="table-wrap"><table class="data">
+          <thead><tr><th>Channel</th><th class="num">Revenue</th><th class="num">COGS</th><th class="num">Profit</th><th>Margin</th></tr></thead>
+          <tbody>
+            ${channelRows.map(([ch, c]) => {
+              const pf = c.revenue - c.cogs;
+              const ma = c.revenue > 0 ? (pf/c.revenue)*100 : 0;
+              return `<tr>
+                <td>${escapeHTML(ch)}</td>
+                <td class="num">${fmtMoney(c.revenue)}</td>
+                <td class="num">${fmtMoney(c.cogs)}</td>
+                <td class="num">${fmtMoney(pf)}</td>
+                <td><span class="badge badge-${ProfitabilityEngine.marginTier(ma)}">${fmtPct(ma)}</span></td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table></div>
+      `}
+    `;
+  }
+
+  wrap.querySelector('#run-pnl').addEventListener('click', run);
+  wrap.querySelector('#export-pnl').addEventListener('click', () => {
+    DataExport.exportPnL(wrap.querySelector('#pnl-from').value, wrap.querySelector('#pnl-to').value);
+  });
+  wrap.querySelector('#print-pnl').addEventListener('click', () => window.print());
+  run();
+}
+
+/* ============================================================
+   SETTINGS
+   ============================================================ */
+function renderSettings(root) {
+  const b = State.data.bakery || {};
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `
+    <div class="page-header"><h1>Settings</h1></div>
+
+    <div class="card">
+      <h3>Bakery Info</h3>
+      <form id="bakery-form">
+        <div class="form-row two">
+          <label class="field"><span class="lbl">Name</span>
+            <input type="text" name="name" value="${escapeHTML(b.name || '')}">
+          </label>
+          <label class="field"><span class="lbl">Currency</span>
+            <select name="currency">
+              ${Object.keys(CURRENCY_SYMBOLS).map(c => `<option value="${c}" ${b.currency === c ? 'selected' : ''}>${c}</option>`).join('')}
+            </select>
+          </label>
+        </div>
+        <div class="form-row two">
+          <label class="field"><span class="lbl">Hourly labor rate</span>
+            <input type="number" name="hourlyLaborRate" min="0" step="0.5" value="${b.hourlyLaborRate ?? 0}">
+          </label>
+        </div>
+        <button class="btn btn-primary" type="submit">Save Settings</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>Unit Converter</h3>
+      <p class="small muted">Convert between measurement units. For volume ↔ mass, include an ingredient name for density lookup.</p>
+      <div class="form-row two">
+        <label class="field"><span class="lbl">Quantity</span>
+          <input type="number" id="uc-qty" step="0.01" value="1">
+        </label>
+        <label class="field"><span class="lbl">From</span>
+          <select id="uc-from">${UNIT_LIST.map(u => `<option value="${u}">${UNIT_LABELS[u]}</option>`).join('')}</select>
+        </label>
+      </div>
+      <div class="form-row two">
+        <label class="field"><span class="lbl">To</span>
+          <select id="uc-to">${UNIT_LIST.map(u => `<option value="${u}">${UNIT_LABELS[u]}</option>`).join('')}</select>
+        </label>
+        <label class="field"><span class="lbl">Ingredient (optional, for density)</span>
+          <input type="text" id="uc-ing" placeholder="e.g. flour, sugar">
+        </label>
+      </div>
+      <div class="card" style="background:var(--cream-2); margin-bottom:0">
+        <strong id="uc-result">—</strong>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Backup & Restore</h3>
+      <p class="small muted">Your data lives in this browser only. Export regularly!</p>
+      <div class="row" style="gap:.5rem; flex-wrap:wrap">
+        <button class="btn btn-primary" id="export-all">Export All Data (JSON)</button>
+        <label class="btn" style="cursor:pointer">
+          Import Data <input type="file" id="import-file" accept="application/json" style="display:none">
+        </label>
+        <button class="btn btn-danger" id="reset-data">Clear All Data</button>
+      </div>
+    </div>
+  `;
+  root.appendChild(wrap);
+
+  wrap.querySelector('#bakery-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    State.data.bakery = {
+      ...(State.data.bakery || {}),
+      name: (fd.get('name') || '').toString().trim() || 'My Bakery',
+      currency: fd.get('currency'),
+      hourlyLaborRate: parseFloat(fd.get('hourlyLaborRate')) || 0,
+    };
+    DataStore.save();
+    updateBakeryNameDisplays();
+    render();
+    toast('Settings saved', 'success');
+  });
+
+  function runConverter() {
+    const qty = parseFloat(wrap.querySelector('#uc-qty').value);
+    const from = wrap.querySelector('#uc-from').value;
+    const to = wrap.querySelector('#uc-to').value;
+    const ing = wrap.querySelector('#uc-ing').value.trim();
+    if (!Number.isFinite(qty)) {
+      wrap.querySelector('#uc-result').textContent = '—';
+      return;
+    }
+    const r = convertUnits(qty, from, to, ing);
+    if (!r) {
+      wrap.querySelector('#uc-result').textContent = `Cannot convert ${UNIT_LABELS[from]} → ${UNIT_LABELS[to]}${ing ? '' : ' (try adding ingredient for density)'}`;
+    } else {
+      wrap.querySelector('#uc-result').textContent =
+        `${qty} ${UNIT_LABELS[from]} = ${r.value.toFixed(4)} ${UNIT_LABELS[to]}${r.exact ? '' : ' (estimated)'}`;
+    }
+  }
+  wrap.querySelectorAll('#uc-qty, #uc-from, #uc-to, #uc-ing').forEach(el => el.addEventListener('input', runConverter));
+  runConverter();
+
+  wrap.querySelector('#export-all').addEventListener('click', () => DataExport.exportAllJSON());
+
+  wrap.querySelector('#import-file').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const parsed = JSON.parse(ev.target.result);
+        confirmModal('Importing will REPLACE all current data. Continue?', {
+          danger: true, confirmLabel: 'Replace',
+          onConfirm: () => {
+            DataStore.replace(parsed);
+            updateBakeryNameDisplays();
+            render();
+            toast('Data imported', 'success');
+          }
+        });
+      } catch (err) {
+        toast('Invalid JSON file', 'error');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  wrap.querySelector('#reset-data').addEventListener('click', () => {
+    confirmModal('This will erase all your bakery data permanently. Export a backup first!', {
+      onConfirm: () => {
+        DataStore.clear();
+        location.reload();
+      }
+    });
+  });
+}
+
+/* ============================================================
+   WELCOME WIZARD
+   ============================================================ */
+const ESSENTIAL_INGREDIENTS = [
+  { name: 'All-Purpose Flour', category: 'Dry Goods', unit: 'lb', costPerUnit: 0.80 },
+  { name: 'Granulated Sugar', category: 'Dry Goods', unit: 'lb', costPerUnit: 1.20 },
+  { name: 'Butter', category: 'Dairy', unit: 'lb', costPerUnit: 4.50 },
+  { name: 'Eggs', category: 'Dairy', unit: 'dozen', costPerUnit: 4.50 },
+  { name: 'Vanilla Extract', category: 'Flavorings', unit: 'fl_oz', costPerUnit: 2.00 },
+];
+
+const Wizard = {
+  step: 1,
+  ingredientInputs: [],
+  start(mode) {
+    State.data = emptyData();
+    State.data.bakery = { createdDate: todayISO() };
+    if (mode === 'demo') {
+      seedDemo();
+      DataStore.save();
+      showApp();
+      return;
+    }
+    if (mode === 'import') {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'application/json';
+      input.onchange = (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            DataStore.replace(JSON.parse(ev.target.result));
+            showApp();
+            toast('Data imported', 'success');
+          } catch {
+            toast('Invalid JSON file', 'error');
+          }
+        };
+        reader.readAsText(f);
+      };
+      input.click();
+      return;
+    }
+    // new bakery wizard
+    $('#welcome-splash').style.display = 'none';
+    $('#welcome-wizard').style.display = 'block';
+    this.step = 1;
+    this.renderIngredientStep();
+    this.update();
+  },
+  update() {
+    $$('#welcome-wizard .wizard-step').forEach(el => {
+      el.classList.toggle('active', el.dataset.step === String(this.step));
+    });
+    $$('#wizard-progress span').forEach((s, i) => {
+      s.classList.toggle('active', i + 1 === this.step);
+      s.classList.toggle('done', i + 1 < this.step);
+    });
+    $('#wiz-back').disabled = this.step === 1;
+    $('#wiz-next').textContent = this.step === 4 ? 'Finish' : 'Next';
+    if (this.step === 3) this.renderRecipeIngredients();
+    if (this.step === 4) this.updateProductPreview();
+  },
+  next() {
+    if (!this.validateStep()) return;
+    if (this.step === 1) this.saveBakery();
+    if (this.step === 2) this.saveIngredients();
+    if (this.step === 3) this.saveRecipe();
+    if (this.step === 4) { this.saveProduct(); this.finish(); return; }
+    this.step++;
+    this.update();
+  },
+  back() {
+    if (this.step > 1) { this.step--; this.update(); }
+  },
+  validateStep() {
+    if (this.step === 1) {
+      const name = $('#wiz-bakery-name').value.trim();
+      if (!name) { toast('Please enter a bakery name', 'error'); return false; }
+    }
+    if (this.step === 2) {
+      const rows = $$('#wiz-ingredients .ingredient-row');
+      const any = rows.some(r => parseFloat(r.querySelector('[name=cost]').value) > 0);
+      if (!any) { toast('Enter cost for at least one ingredient', 'error'); return false; }
+    }
+    if (this.step === 3) {
+      const name = $('#wiz-recipe-name').value.trim();
+      if (!name) { toast('Recipe name required', 'error'); return false; }
+      const ings = this.readRecipeIngredients();
+      if (!ings.length) { toast('Add at least one ingredient', 'error'); return false; }
+    }
+    return true;
+  },
+  saveBakery() {
+    State.data.bakery = {
+      name: $('#wiz-bakery-name').value.trim(),
+      currency: $('#wiz-currency').value,
+      hourlyLaborRate: parseFloat($('#wiz-labor-rate').value) || 0,
+      createdDate: todayISO(),
+    };
+  },
+  renderIngredientStep() {
+    const host = $('#wiz-ingredients');
+    host.innerHTML = '';
+    ESSENTIAL_INGREDIENTS.forEach((ing, i) => {
+      const row = document.createElement('div');
+      row.className = 'ingredient-row';
+      row.innerHTML = `
+        <div><strong>${escapeHTML(ing.name)}</strong><div class="tiny muted">${escapeHTML(ing.category)}</div></div>
+        <input type="number" name="cost" min="0" step="0.01" placeholder="Cost" value="${ing.costPerUnit}">
+        <select name="unit">
+          ${UNIT_LIST.map(u => `<option value="${u}" ${ing.unit === u ? 'selected' : ''}>${UNIT_LABELS[u]}</option>`).join('')}
+        </select>
+        <span class="tiny muted">per unit</span>
+      `;
+      host.appendChild(row);
+    });
+  },
+  saveIngredients() {
+    const rows = $$('#wiz-ingredients .ingredient-row');
+    State.data.ingredients = [];
+    rows.forEach((r, i) => {
+      const cost = parseFloat(r.querySelector('[name=cost]').value);
+      if (!Number.isFinite(cost) || cost < 0) return;
+      const unit = r.querySelector('[name=unit]').value;
+      State.data.ingredients.push({
+        id: uid('ing'),
+        name: ESSENTIAL_INGREDIENTS[i].name,
+        category: ESSENTIAL_INGREDIENTS[i].category,
+        unit,
+        costPerUnit: cost,
+        supplier: '',
+        lastUpdated: todayISO(),
+      });
+    });
+  },
+  renderRecipeIngredients() {
+    const host = $('#wiz-recipe-ingredients');
+    if (host.dataset.populated === '1') return;
+    host.dataset.populated = '1';
+    host.innerHTML = `
+      <h3 style="font-size:1rem">Ingredients</h3>
+      <div id="wiz-recipe-rows"></div>
+      <button type="button" class="btn btn-sm mt-1" id="wiz-add-ing-row">+ Add ingredient</button>
+    `;
+    for (let i = 0; i < Math.min(3, State.data.ingredients.length); i++) {
+      this.addWizRecipeRow(State.data.ingredients[i]);
+    }
+    $('#wiz-add-ing-row').addEventListener('click', () => this.addWizRecipeRow());
+    this.updateRecipeCostPreview();
+  },
+  addWizRecipeRow(defaultIng) {
+    const rowsHost = $('#wiz-recipe-rows');
+    if (!rowsHost) return;
+    const row = document.createElement('div');
+    row.className = 'ingredient-row';
+    row.innerHTML = `
+      <select name="ingId">
+        ${State.data.ingredients.map(i => `<option value="${i.id}" ${defaultIng?.id === i.id ? 'selected' : ''}>${escapeHTML(i.name)}</option>`).join('')}
+      </select>
+      <input type="number" name="qty" min="0" step="0.01" placeholder="Qty" value="1">
+      <select name="unit">
+        ${UNIT_LIST.map(u => `<option value="${u}" ${(defaultIng?.unit === u) ? 'selected' : ''}>${UNIT_LABELS[u]}</option>`).join('')}
+      </select>
+      <button type="button" class="btn btn-sm btn-danger" data-remove>×</button>
+    `;
+    row.querySelector('[data-remove]').addEventListener('click', () => { row.remove(); this.updateRecipeCostPreview(); });
+    row.querySelectorAll('input, select').forEach(el => el.addEventListener('input', () => this.updateRecipeCostPreview()));
+    rowsHost.appendChild(row);
+  },
+  readRecipeIngredients() {
+    const rows = $$('#wiz-recipe-ingredients .ingredient-row');
+    const out = [];
+    for (const r of rows) {
+      const ingId = r.querySelector('[name=ingId]').value;
+      const qty = parseFloat(r.querySelector('[name=qty]').value);
+      const unit = r.querySelector('[name=unit]').value;
+      if (ingId && Number.isFinite(qty)) out.push({ ingredientId: ingId, quantity: qty, unit });
+    }
+    return out;
+  },
+  updateRecipeCostPreview() {
+    const ings = this.readRecipeIngredients();
+    const y = parseFloat($('#wiz-recipe-yield').value) || 1;
+    const labor = parseFloat($('#wiz-recipe-labor').value) || 0;
+    const c = RecipeCalculator.totalCost({ ingredients: ings, yield: y, laborHours: labor });
+    $('#wiz-recipe-cost').textContent = `${fmtMoney(c.total)} (${fmtMoney(c.perUnit)}/unit)`;
+  },
+  saveRecipe() {
+    const ings = this.readRecipeIngredients();
+    State.data.recipes.push({
+      id: 'rec_wiz_001',
+      name: $('#wiz-recipe-name').value.trim(),
+      category: '',
+      yield: parseFloat($('#wiz-recipe-yield').value) || 12,
+      yieldUnit: $('#wiz-recipe-yield-unit').value.trim() || 'count',
+      laborHours: parseFloat($('#wiz-recipe-labor').value) || 0,
+      ingredients: ings,
+      createdDate: todayISO(),
+    });
+  },
+  updateProductPreview() {
+    const recipe = State.data.recipes[0];
+    if (!recipe) return;
+    const qty = parseFloat($('#wiz-product-qty').value) || 1;
+    const price = parseFloat($('#wiz-product-price').value) || 0;
+    const cost = RecipeCalculator.totalCost(recipe).perUnit * qty;
+    const profit = price - cost;
+    const margin = price > 0 ? (profit/price)*100 : 0;
+    $('#wiz-preview-cost').textContent = fmtMoney(cost);
+    $('#wiz-preview-profit').textContent = fmtMoney(profit);
+    const ms = $('#wiz-preview-margin');
+    ms.textContent = fmtPct(margin);
+    ms.className = 'badge badge-' + ProfitabilityEngine.marginTier(margin);
+  },
+  saveProduct() {
+    const recipe = State.data.recipes[0];
+    State.data.products.push({
+      id: uid('prod'),
+      name: $('#wiz-product-name').value.trim(),
+      recipeId: recipe.id,
+      quantity: parseFloat($('#wiz-product-qty').value) || 1,
+      retailPrice: parseFloat($('#wiz-product-price').value) || 0,
+      category: $('#wiz-product-category').value.trim(),
+      isActive: true,
+      createdDate: todayISO(),
+    });
+  },
+  finish() {
+    DataStore.save();
+    showApp();
+    toast(`Welcome to ${State.data.bakery.name}! 🍞`, 'success');
+  },
+};
+
+/* ============================================================
+   DEMO DATA
+   ============================================================ */
+function seedDemo() {
+  const today = new Date();
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const daysAgo = (n) => { const d = new Date(today); d.setDate(d.getDate() - n); return iso(d); };
+
+  State.data.bakery = {
+    name: 'Sweet Dreams Bakery',
+    currency: 'USD',
+    hourlyLaborRate: 25,
+    createdDate: daysAgo(60),
+  };
+
+  const flour = { id: uid('ing'), name: 'All-Purpose Flour', category: 'Dry Goods', unit: 'lb', costPerUnit: 0.80, supplier: 'Local Mill', lastUpdated: daysAgo(20) };
+  const sugar = { id: uid('ing'), name: 'Granulated Sugar', category: 'Dry Goods', unit: 'lb', costPerUnit: 1.20, supplier: 'Costco', lastUpdated: daysAgo(20) };
+  const butter = { id: uid('ing'), name: 'Butter', category: 'Dairy', unit: 'lb', costPerUnit: 4.50, supplier: 'Costco', lastUpdated: daysAgo(20) };
+  const eggs = { id: uid('ing'), name: 'Eggs', category: 'Dairy', unit: 'dozen', costPerUnit: 4.50, supplier: 'Farm Direct', lastUpdated: daysAgo(15) };
+  const chips = { id: uid('ing'), name: 'Chocolate Chips', category: 'Add-ins', unit: 'lb', costPerUnit: 5.20, supplier: 'Local Mill', lastUpdated: daysAgo(15) };
+  const vanilla = { id: uid('ing'), name: 'Vanilla Extract', category: 'Flavorings', unit: 'fl_oz', costPerUnit: 2.00, supplier: 'Specialty', lastUpdated: daysAgo(30) };
+  State.data.ingredients = [flour, sugar, butter, eggs, chips, vanilla];
+
+  const cookieRecipe = {
+    id: uid('rec'),
+    name: 'Chocolate Chip Cookies (1 Dozen)',
+    category: 'Cookies',
+    yield: 12,
+    yieldUnit: 'count',
+    laborHours: 0.5,
+    notes: 'Classic dark chocolate chip',
+    ingredients: [
+      { ingredientId: flour.id, quantity: 2, unit: 'cup' },
+      { ingredientId: sugar.id, quantity: 1, unit: 'cup' },
+      { ingredientId: butter.id, quantity: 0.5, unit: 'cup' },
+      { ingredientId: eggs.id, quantity: 2, unit: 'count' },
+      { ingredientId: chips.id, quantity: 1, unit: 'cup' },
+      { ingredientId: vanilla.id, quantity: 1, unit: 'tsp' },
+    ],
+    createdDate: daysAgo(45),
+  };
+  const muffinRecipe = {
+    id: uid('rec'),
+    name: 'Blueberry Muffins (1 Dozen)',
+    category: 'Muffins',
+    yield: 12,
+    yieldUnit: 'count',
+    laborHours: 0.75,
+    ingredients: [
+      { ingredientId: flour.id, quantity: 2.5, unit: 'cup' },
+      { ingredientId: sugar.id, quantity: 0.75, unit: 'cup' },
+      { ingredientId: butter.id, quantity: 0.5, unit: 'cup' },
+      { ingredientId: eggs.id, quantity: 2, unit: 'count' },
+    ],
+    createdDate: daysAgo(40),
+  };
+  State.data.recipes = [cookieRecipe, muffinRecipe];
+
+  State.data.products = [
+    { id: uid('prod'), name: 'Chocolate Chip Cookies - Half Dozen', recipeId: cookieRecipe.id, quantity: 6, retailPrice: 4.99, category: 'Cookies', isActive: true, createdDate: daysAgo(40) },
+    { id: uid('prod'), name: 'Chocolate Chip Cookies - Full Dozen', recipeId: cookieRecipe.id, quantity: 12, retailPrice: 8.99, category: 'Cookies', isActive: true, createdDate: daysAgo(40) },
+    { id: uid('prod'), name: 'Blueberry Muffins - Half Dozen', recipeId: muffinRecipe.id, quantity: 6, retailPrice: 6.50, category: 'Muffins', isActive: true, createdDate: daysAgo(30) },
+  ];
+
+  State.data.inventory = [
+    { id: uid('inv'), ingredientId: flour.id, unit: 'lb', quantityOnHand: 10, lowStockThreshold: 5, lastRestocked: daysAgo(7) },
+    { id: uid('inv'), ingredientId: sugar.id, unit: 'lb', quantityOnHand: 4, lowStockThreshold: 5, lastRestocked: daysAgo(10) },
+    { id: uid('inv'), ingredientId: butter.id, unit: 'lb', quantityOnHand: 6, lowStockThreshold: 3, lastRestocked: daysAgo(5) },
+    { id: uid('inv'), ingredientId: chips.id, unit: 'lb', quantityOnHand: 2, lowStockThreshold: 2, lastRestocked: daysAgo(12) },
+  ];
+
+  const pids = State.data.products.map(p => p.id);
+  const channels = ['Farmers Market', 'Custom Order', 'Pre-Sale'];
+  const customers = ['Jane Doe', 'Mark Lee', 'Sara Patel', 'Chris Wong'];
+  State.data.orders = [];
+  for (let i = 0; i < 12; i++) {
+    const ageDays = Math.floor(Math.random() * 28);
+    const lines = [];
+    const n = 1 + Math.floor(Math.random() * 2);
+    for (let j = 0; j < n; j++) {
+      const p = State.data.products[Math.floor(Math.random() * State.data.products.length)];
+      lines.push({ productId: p.id, quantity: 1 + Math.floor(Math.random() * 3), pricePerUnit: p.retailPrice });
+    }
+    State.data.orders.push({
+      id: uid('ord'),
+      date: daysAgo(ageDays),
+      channel: channels[i % channels.length],
+      customerName: customers[i % customers.length],
+      customerEmail: '',
+      status: 'completed',
+      notes: '',
+      lineItems: lines,
+      totalRevenue: lines.reduce((s, l) => s + l.pricePerUnit * l.quantity, 0),
+    });
+  }
+
+  State.data.productionSchedules = [
+    { id: uid('sched'), recipeId: cookieRecipe.id, batchQuantity: 3, date: iso(new Date(today.getTime() + 86400000 * 2)), note: 'For Saturday market' },
+  ];
+  State.data.todos = [
+    { id: uid('todo'), text: 'Order more chocolate chips', category: 'Admin', dueDate: iso(new Date(today.getTime() + 86400000)), done: false },
+    { id: uid('todo'), text: 'Prep packaging for market', category: 'Packing', dueDate: iso(new Date(today.getTime() + 86400000 * 2)), done: false },
+  ];
+}
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+function showApp() {
+  $('#welcome').style.display = 'none';
+  $('#app').style.display = 'flex';
+  updateBakeryNameDisplays();
+  navigateTo('dashboard');
+}
+
+function updateBakeryNameDisplays() {
+  const name = State.data?.bakery?.name || 'My Bakery';
+  $('#bakery-name-footer').textContent = name;
+  $('#mobile-bakery-name').textContent = name;
+}
+
+function showWelcome() {
+  $('#welcome').style.display = 'flex';
+  $('#app').style.display = 'none';
+  $('#welcome-splash').style.display = '';
+  $('#welcome-wizard').style.display = 'none';
+}
+
+function init() {
+  DataStore.load();
+  if (!State.data || !State.data.bakery) {
+    showWelcome();
+  } else {
+    showApp();
+  }
+
+  // Welcome button bindings
+  $$('[data-welcome]').forEach(b => b.addEventListener('click', () => Wizard.start(b.dataset.welcome)));
+  $('#wiz-next').addEventListener('click', () => Wizard.next());
+  $('#wiz-back').addEventListener('click', () => Wizard.back());
+  // Live-update wizard step 4 preview
+  ['wiz-product-qty','wiz-product-price','wiz-recipe-yield','wiz-recipe-labor'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', () => {
+      if (Wizard.step === 3) Wizard.updateRecipeCostPreview();
+      if (Wizard.step === 4) Wizard.updateProductPreview();
+    });
+  });
+
+  // Nav bindings
+  $$('#nav-desktop button, #mobile-nav button').forEach(b => {
+    b.addEventListener('click', () => navigateTo(b.dataset.route));
+  });
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
